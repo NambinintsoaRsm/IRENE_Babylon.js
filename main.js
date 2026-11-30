@@ -1277,43 +1277,21 @@ async function main() {
     serviceTexteGUI.appliquerParametresTexte(etatApplication);
     serviceTexteResponsiveGUI.planifierAjustement();
 
-    // Écran d'accueil séparé : guiTexture_acc.json est chargé dans sa propre
-    // AdvancedDynamicTexture. La préférence « Ne plus afficher au démarrage »
-    // est vérifiée AVANT le chargement pour éviter une requête inutile.
-    let controleurAccueil = null;
-    if (ControleurAccueil.doitAfficherAuDemarrage()) {
-        try {
-            etatApplication.gui.advancedTextureAccueil = fabriqueSceneGUI.creerTexture(
-                etatApplication.scenes.sceneGUI,
-                "InterfaceAccueil"
-            );
-
-            await chargeurInterfaceGUI.chargerDepuisJson(
-                etatApplication.gui.advancedTextureAccueil,
-                chemins.gui.accueil
-            );
-
-            controleurAccueil = new ControleurAccueil({
-                etatApplication,
-                serviceBlocagePointeurGUI,
-                advancedTexture: etatApplication.gui.advancedTextureAccueil
-            });
-
-            controleurAccueil.installer();
-            etatApplication.scenes.sceneGUI?.onDisposeObservable?.add?.(() => {
-                controleurAccueil?.detruire();
-            });
-        } catch (erreur) {
-            // Une erreur de l'accueil ne doit jamais empêcher l'ouverture d'ANNA.
-            console.warn("[Accueil] Impossible de charger l'interface d'accueil.", erreur);
-            etatApplication.gui.advancedTextureAccueil?.dispose?.();
-            etatApplication.gui.advancedTextureAccueil = null;
-            serviceBlocagePointeurGUI.definirVerrouForce?.(false);
-        }
-    } else if (etatApplication.interface) {
-        etatApplication.interface.accueilOuvert = false;
+    // L'accueil appartient à la texture GUI principale.
+    const controleurAccueil = new ControleurAccueil({
+        etatApplication,
+        serviceBlocagePointeurGUI,
+        advancedTexture: etatApplication.gui.advancedTexture
+    });
+    try {
+        controleurAccueil.installer();
+        etatApplication.scenes.sceneGUI?.onDisposeObservable?.add?.(() => {
+            controleurAccueil.detruire();
+        });
+    } catch (erreur) {
+        console.warn("[Accueil] Impossible d'installer le panneau d'accueil.", erreur);
+        controleurAccueil.detruire();
     }
-
 
     // On crée une première sauvegarde légère dès que l’interface est prête.
     // Comme ça, la clé existe déjà dans localStorage même avant fermeture du navigateur.

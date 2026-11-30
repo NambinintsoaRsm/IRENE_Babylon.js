@@ -3,15 +3,13 @@
   <component name="ChangeListManager">
     <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="feat(gui) : ajout d'espace entre les letrtres lors de passage en gras avec un system de draw">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Configuration/constantesInterface.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/constantesInterface.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteGUI.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Configuration/chemins.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/chemins.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Etat/etatApplication.js" beforeDir="false" afterPath="$PROJECT_DIR$/Etat/etatApplication.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-1/6005793941226.jpg" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-1/6005793941226.mtl" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-1/6005793941226.obj" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-2/60057107471833.jpg" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-2/60057107471833.mtl" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/modeles/Objet-2/60057107471833.obj" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture_acc.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture_back.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/main.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -35,20 +33,20 @@
     <option name="RESET_MODE" value="HARD" />
     <option name="UPDATE_TYPE" value="REBASE" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {}
-}]]></component>
-  <component name="GitHubPullRequestState"><![CDATA[{
-  "prStates": [
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {}
+}</component>
+  <component name="GitHubPullRequestState">{
+  &quot;prStates&quot;: [
     {
-      "id": {
-        "id": "PR_kwDOSqai4M8AAAABQbc1KQ",
-        "number": 2
+      &quot;id&quot;: {
+        &quot;id&quot;: &quot;PR_kwDOSqai4M8AAAABQbc1KQ&quot;,
+        &quot;number&quot;: 2
       },
-      "lastSeen": 1795101026371
+      &quot;lastSeen&quot;: 1795101026371
     }
   ]
-}]]></component>
+}</component>
   <component name="GithubPullRequestsUISettings">{
   &quot;selectedUrlAndAccountId&quot;: {
     &quot;url&quot;: &quot;https://github.com/NambinintsoaRsm/IRENE_Babylon.js.git&quot;,
@@ -91,7 +89,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "version-fluide-espace-regular",
+    "git-widget-placeholder": "version-fluide-refonte",
     "javascript.preferred.runtime.type.id": "node",
     "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
     "nodejs_package_manager_path": "npm",

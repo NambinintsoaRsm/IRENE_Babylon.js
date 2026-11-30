@@ -30,9 +30,6 @@ export const etatApplication = {
         /** Interface principale ANNA. */
         advancedTexture: null,
 
-        /** Interface d'accueil temporaire, distincte de l'interface principale. */
-        advancedTextureAccueil: null,
-
         controles: {},
 
         dimensionsInitiales: {
