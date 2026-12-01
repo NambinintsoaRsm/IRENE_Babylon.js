@@ -1,3 +1,4 @@
+import { reservationIconeEnLigne, termineParMotIcone } from "./ServiceTexteAvecIconeGUI.js";
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { mesurerTexteAvecEspacement } from "../../Domain/interface/EspacementGrasProportionnel.js";
 
@@ -118,6 +119,7 @@ export class ServiceTexteResponsiveGUI {
             this.advancedTexture.markAsDirty?.();
         }
 
+        this.regleIconeMesure = null;
         this.notifierApresAjustement();
         return nb;
     }
@@ -268,6 +270,7 @@ export class ServiceTexteResponsiveGUI {
                 conserverRetoursLigne
             });
 
+            this.regleIconeMesure = null;
             const maximumTexte = Number(resultatMaximum?.maximum);
             if (!Number.isFinite(maximumTexte)) {
                 if (debug) exclusions.push({ nom, raison: "maximum non calculable" });
@@ -421,6 +424,8 @@ export class ServiceTexteResponsiveGUI {
         lignesMax,
         conserverRetoursLigne
     }) {
+        this.regleIconeMesure = textBlock?.metadata?.iconeEnLigne ?? null;
+        this.ratioEspacementMesure = Number(textBlock?.metadata?.trackingGrasRatio) || 0;
         const base = Math.max(1, Number(tailleReference));
 
         const reference = this.mesurerOccupationPourBorneSlider({
@@ -726,6 +731,7 @@ export class ServiceTexteResponsiveGUI {
     }
 
     ajusterTextBlock(textBlock) {
+        this.regleIconeMesure = textBlock.metadata?.iconeEnLigne ?? null;
         const conserverRetoursLigne = textBlock.metadata?.conserverRetoursLigneAutoFit === true;
         const sourcePropre = this.normaliserTexteSource(
             this.texteSource(textBlock),
@@ -770,7 +776,8 @@ export class ServiceTexteResponsiveGUI {
             String(famille),
             String(poids),
             // L’espacement participe au rendu et à la signature de calcul.
-            String(ratioEspacement)
+            String(ratioEspacement),
+            JSON.stringify(this.regleIconeMesure)
         ].join("|");
 
         if (textBlock.metadata.signatureAutoFit === signature
@@ -1250,6 +1257,7 @@ export class ServiceTexteResponsiveGUI {
     }
 
     lignesMax(textBlock) {
+        if (textBlock.metadata?.iconeEnLigne) return 3;
         const specifique = Number(textBlock.metadata?.lignesMaxAutoFit);
         if (Number.isFinite(specifique) && specifique > 0) {
             return Math.max(1, Math.round(specifique));
@@ -1304,9 +1312,11 @@ export class ServiceTexteResponsiveGUI {
 
     mesurerLargeur(texte) {
         if (!this.contexteMesure) return String(texte ?? "").length * 10;
-        return mesurerTexteAvecEspacement(
+        const largeur = mesurerTexteAvecEspacement(
             this.contexteMesure, texte, this.ratioEspacementMesure || 0, this.tailleMesurePx || 24
         );
+        return largeur + (termineParMotIcone(texte, this.regleIconeMesure)
+            ? reservationIconeEnLigne(this.regleIconeMesure, this.tailleMesurePx || 24) : 0);
     }
 
     largeurPadding(textBlock) {

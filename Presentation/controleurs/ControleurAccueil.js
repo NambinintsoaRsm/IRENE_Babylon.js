@@ -1,3 +1,4 @@
+import { ServiceTexteAvecIconeGUI } from "../../Infrastructure/gui/ServiceTexteAvecIconeGUI.js";
 import { constantesAccueil } from "../../Configuration/constantesAccueil.js";
 import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
@@ -7,11 +8,13 @@ import { ServiceStyleInterfaceGUI } from "../../Infrastructure/gui/ServiceStyleI
 /** Pilote exclusivement le panneau intégré à la texture GUI principale. */
 export class ControleurAccueil {
     constructor({ etatApplication, serviceBlocagePointeurGUI, advancedTexture = null,
-        configuration = constantesAccueil } = {}) {
+        configuration = constantesAccueil, ouvrirAccessibilite = null } = {}) {
         this.etatApplication = etatApplication;
         this.serviceBlocagePointeurGUI = serviceBlocagePointeurGUI;
         this.advancedTexture = advancedTexture ?? etatApplication?.gui?.advancedTexture;
         this.configuration = configuration;
+        this.ouvrirAccessibilite = ouvrirAccessibilite;
+        this.serviceTexteAvecIcone = null;
         this.panneauAccueil = null;
         this.boutonFermer = null;
         this.boutonNePlusAfficher = null;
@@ -89,6 +92,14 @@ export class ControleurAccueil {
         }
 
         this.synchroniserIconeAccessibilite();
+        const description = controles.find(c => /personnalisez/i.test(String(c.metadata?.texteOriginal ?? c.text ?? ""))
+            && /couleurs/i.test(String(c.metadata?.texteOriginal ?? c.text ?? "")) && c.onLinesReadyObservable);
+        const cible = this.ancetreBouton(this.conteneurIconeAccessibilite) ?? this.conteneurIconeAccessibilite;
+        this.serviceTexteAvecIcone = new ServiceTexteAvecIconeGUI({ texture: this.advancedTexture,
+            panneau: this.panneauAccueil, texte: description, icone: cible,
+            ouvrirAccessibilite: this.ouvrirAccessibilite });
+        if (!this.serviceTexteAvecIcone.installer()) console.warn("[Accueil] Texte avec icône non installé", this.serviceTexteAvecIcone.etat());
+        this.etatApplication.services?.texteResponsive?.planifierAjustement?.(80);
         this.nePlusAfficher = !ControleurAccueil.doitAfficherAuDemarrage(this.configuration);
         if (this.boutonNePlusAfficher) {
             this.brancherClic(this.boutonNePlusAfficher, () => this.basculerNePlusAfficher());
@@ -219,6 +230,7 @@ export class ControleurAccueil {
 
     detruire() {
         this.fermer();
+        this.serviceTexteAvecIcone?.detruire();
         for (const { observable, jeton } of this.abonnements) observable.remove?.(jeton);
         this.abonnements = [];
         if (this.gestionnaireClavier) {

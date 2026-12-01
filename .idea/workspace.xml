@@ -1,26 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix(gui) : suppression de l'ancienne interface d'acceuil ( gui + code)">
+    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique.">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Configuration/constantesInterface.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/constantesInterface.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Etat/etatApplication.js" beforeDir="false" afterPath="$PROJECT_DIR$/Etat/etatApplication.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/babylon/BoucleRenduBabylon.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/babylon/BoucleRenduBabylon.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceAnimationGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceAnimationGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceCentreTxtBtnsGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceCentreTxtBtnsGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceIconesGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceIconesGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceStyleInterfaceGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceStyleInterfaceGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/loupe/ServiceLoupe3D.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/loupe/ServiceLoupe3D.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/RenduEspacementGrasGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/RenduEspacementGrasGUI.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteResponsiveGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteResponsiveGUI.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurModele3D.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurModele3D.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurProfil.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurProfil.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/UseCases/interfaceUseCases/ChangerPositionMenuUC.js" beforeDir="false" afterPath="$PROJECT_DIR$/UseCases/interfaceUseCases/ChangerPositionMenuUC.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/index.html" beforeDir="false" afterPath="$PROJECT_DIR$/index.html" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/main.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -38,7 +25,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="version-fluide" />
+        <entry key="$PROJECT_DIR$" value="version-fluide-refonte" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -101,7 +88,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "version-fluide-refonte",
+    "git-widget-placeholder": "version-fluide-refonte-test-iconetxt",
     "javascript.preferred.runtime.type.id": "node",
     "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
     "nodejs_package_manager_path": "npm",
@@ -475,7 +462,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796047830429</updated>
     </task>
-    <option name="localTasksCounter" value="40" />
+    <task id="LOCAL-00040" summary="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique.">
+      <option name="closed" value="true" />
+      <created>1796132138593</created>
+      <option name="number" value="00040" />
+      <option name="presentableId" value="LOCAL-00040" />
+      <option name="project" value="LOCAL" />
+      <updated>1796132138593</updated>
+    </task>
+    <option name="localTasksCounter" value="41" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -513,7 +508,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="pot ajouté" />
     <MESSAGE value="v2 glb" />
     <MESSAGE value="correction lumière et backface culling" />
     <MESSAGE value="correction lumière" />
@@ -538,7 +532,8 @@
     <MESSAGE value="feat(gui): centraliser les icônes et améliorer la gestion de l'interface&#10;&#10;Centraliser les symboles et les paramètres des icônes dans configurationIconesGUI&#10;&#10;Ajouter ServiceIconesGUI pour mutualiser la création et la gestion des icônes&#10;&#10;Regrouper la génération des icônes PNG et SVG dans l'infrastructure&#10;&#10;Supprimer les symboles de navigation codés en dur dans les contrôleurs&#10;&#10;Conserver les tailles JSON et le centrage optique existant des flèches&#10;&#10;Préserver la compatibilité avec le système additif des tailles de police&#10;&#10;Corriger l'affichage du niveau de police dans ToggleAccessUC&#10;&#10;Supprimer l'ancien format +N% au profit des niveaux numériques 1 à 6&#10;&#10;Actualiser les commentaires obsolètes liés au slider de taille de police&#10;&#10;Augmenter la hauteur du panneau Fichier pour éviter la troncature des éléments" />
     <MESSAGE value="feat(gui) : ajout d'espace entre les letrtres lors de passage en gras avec un system de draw" />
     <MESSAGE value="fix(gui) : suppression de l'ancienne interface d'acceuil ( gui + code)" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix(gui) : suppression de l'ancienne interface d'acceuil ( gui + code)" />
+    <MESSAGE value="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique." />
+    <option name="LAST_COMMIT_MESSAGE" value="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique." />
     <option name="GROUP_MULTIFILE_MERGE_BY_DIRECTORY" value="true" />
   </component>
 </project>

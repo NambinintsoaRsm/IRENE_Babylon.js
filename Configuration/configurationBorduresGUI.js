@@ -14,7 +14,8 @@ export const configurationBorduresGUI = Object.freeze({
         FlecheMenuBtn: 0,
         LoupeBtn: 1,
         ImpBtn: 1,
-        AppBtn : 1
+        AppBtn : 1,
+        FermBtn : 0
 
 
     }),

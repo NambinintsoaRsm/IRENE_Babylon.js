@@ -1424,7 +1424,8 @@ async function main() {
     const controleurAccueil = new ControleurAccueil({
         etatApplication,
         serviceBlocagePointeurGUI,
-        advancedTexture: etatApplication.gui.advancedTexture
+        advancedTexture: etatApplication.gui.advancedTexture,
+        ouvrirAccessibilite: () => controleurAccess.ouvrirPanneauDepuisBouton()
     });
     controleurAccueil.installer();
     etatApplication.scenes.sceneGUI?.onDisposeObservable?.add?.(() => controleurAccueil.detruire());
@@ -1444,6 +1445,7 @@ async function main() {
                     return style.display !== "none" && style.visibility !== "hidden";
                 })()
             }),
+            iconeEnLigne: () => controleurAccueil.serviceTexteAvecIcone?.etat() ?? null,
             ouvrir: () => controleurAccueil.ouvrir(),
             fermer: () => controleurAccueil.fermer()
         };

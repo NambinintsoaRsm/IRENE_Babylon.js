@@ -54,8 +54,11 @@ export function configurerRenduEspacementGras(textBlock, ratio) {
         const droite = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
         const largeurControle = Number(this._currentMeasure?.width) || 0;
         let x = Number(this._currentMeasure?.left) || 0;
-        if (alignement === droite) x += largeurControle - largeur;
-        else if (alignement !== gauche) x += (largeurControle - largeur) / 2;
+        // Pour le texte avec icône, la largeur de ligne inclut sa réservation.
+        const largeurAlignement = this.metadata?.iconeEnLigne && Number.isFinite(largeurOriginale)
+            ? largeurOriginale : largeur;
+        if (alignement === droite) x += largeurControle - largeurAlignement;
+        else if (alignement !== gauche) x += (largeurControle - largeurAlignement) / 2;
 
         contexte.save();
         contexte.textAlign = "left";
