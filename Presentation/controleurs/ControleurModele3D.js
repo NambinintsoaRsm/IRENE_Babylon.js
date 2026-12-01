@@ -661,6 +661,21 @@ export class ControleurModele3D {
         return this.etatApplication?.interface?.accueilOuvert === true;
     }
 
+    synchroniserVisibiliteChargement() {
+        const indicateur = this.indicateurChargement;
+        if (!indicateur || !this.indicateurChargementEstDOM) return;
+        const visible = indicateur.dataset.annaChargementActif === "true"
+            && !this.accueilEstOuvert();
+        const display = visible ? "flex" : "none";
+        const visibility = visible ? "visible" : "hidden";
+        if (indicateur.style.display !== display) indicateur.style.display = display;
+        if (indicateur.style.visibility !== visibility) indicateur.style.visibility = visibility;
+        const zIndex = indicateur.dataset.annaZIndexNormal || "9000";
+        if (indicateur.style.zIndex !== zIndex) indicateur.style.zIndex = zIndex;
+        const aria = String(!visible);
+        if (indicateur.getAttribute("aria-hidden") !== aria) indicateur.setAttribute("aria-hidden", aria);
+    }
+
     afficherChargement(message = "Chargement...") {
         // OpenDyslexic est correctement chargée dans le reste de l'interface,
         // mais le TextBlock Babylon GUI utilisé ici reste instable avec cette
@@ -685,13 +700,13 @@ export class ControleurModele3D {
                 this.indicateurChargement.dataset.annaZIndexNormal || "9000";
 
             // Le chargement continue normalement derrière la fenêtre d'accueil.
-            // On ne modifie ni display ni visibility : fermer l'accueil révèle
+            // Le message reste masqué pendant l'accueil. Fermer l'accueil révèle
             // instantanément l'état exact déjà présent en arrière-plan.
-            this.indicateurChargement.style.display = "flex";
-            this.indicateurChargement.style.visibility = "visible";
+            this.indicateurChargement.style.display = accueilOuvert ? "none" : "flex";
+            this.indicateurChargement.style.visibility = accueilOuvert ? "hidden" : "visible";
             this.indicateurChargement.style.opacity = "0.96";
             this.indicateurChargement.style.pointerEvents = "none";
-            this.indicateurChargement.style.zIndex = accueilOuvert ? "-1" : "9000";
+            this.indicateurChargement.style.zIndex = "9000";
             this.indicateurChargement.setAttribute(
                 "aria-hidden",
                 accueilOuvert ? "true" : "false"
@@ -726,8 +741,8 @@ export class ControleurModele3D {
             minHeight: "64px",
             boxSizing: "border-box",
             padding: "0.65rem 1rem",
-            display: "flex",
-            visibility: "visible",
+            display: accueilOuvert ? "none" : "flex",
+            visibility: accueilOuvert ? "hidden" : "visible",
             alignItems: "center",
             justifyContent: "center",
             borderStyle: "solid",
@@ -735,7 +750,7 @@ export class ControleurModele3D {
             borderRadius: "6px",
             pointerEvents: "none",
             opacity: "0.96",
-            zIndex: accueilOuvert ? "-1" : "9000",
+            zIndex: "9000",
             textAlign: "center"
         });
 

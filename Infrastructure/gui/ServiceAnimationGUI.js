@@ -46,7 +46,8 @@ export class ServiceAnimationGUI {
             flecheRect.isVisible = true;
             flecheRect.isPointerBlocker = true;
             flecheRect.isHitTestVisible = true;
-            flecheRect.zIndex = 100;
+            // Le panneau est au-dessus de l'onglet : sa bordure recouvre la jonction.
+            flecheRect.zIndex = (menuRect?.zIndex ?? 20) - 1;
         }
 
         const menu = etatApplication.animation.menuLateral;
@@ -55,6 +56,10 @@ export class ServiceAnimationGUI {
         }
 
         this.appliquerPositionMenu({ etatApplication, menuRect, flecheRect, flecheText });
+        if (this._observateurJonctionMenu) this.scene?.onBeforeRenderObservable?.remove?.(this._observateurJonctionMenu);
+        this._observateurJonctionMenu = this.scene?.onBeforeRenderObservable?.add?.(() => {
+            this.synchroniserJonctionMenu(etatApplication, menuRect, flecheRect);
+        });
 
         // La pile principale commence réellement sous le bouton de fermeture et
         // sa hauteur est recalculée d'après la fenêtre courante.
@@ -83,32 +88,50 @@ export class ServiceAnimationGUI {
 
         let alignement;
         let gaucheMenu;
-        let gaucheFleche;
-
         if (positionMenu === PositionMenu.GAUCHE || positionMenu === "gauche") {
             alignement = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
             gaucheMenu = menuOuvert ? 0 : -largeurMenu;
-            gaucheFleche = menuOuvert ? largeurMenu : 0;
         } else {
             alignement = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;
             gaucheMenu = menuOuvert ? 0 : largeurMenu;
-            gaucheFleche = menuOuvert ? -largeurMenu : 0;
         }
-
+        // Annuler l'animation précédente lors d'un second clic ou changement de côté.
+        const jeton = this._jetonAnimationMenu = (this._jetonAnimationMenu ?? 0) + 1;
         menuRect.horizontalAlignment = alignement;
         flecheRect.horizontalAlignment = alignement;
-
+        flecheRect.zIndex = (menuRect.zIndex ?? 20) - 1;
+        const appliquer = valeur => {
+            if (jeton !== this._jetonAnimationMenu) return;
+            menuRect.left = `${valeur}%`;
+            this.synchroniserJonctionMenu(etatApplication, menuRect, flecheRect);
+        };
         if (animer) {
-            const duree = this.obtenirDureeMenu(etatApplication);
-            this.animerPourcentage(menuRect, "left", lireNombreDepuisValeurCss(menuRect.left), gaucheMenu, duree);
-            this.animerPourcentage(flecheRect, "left", lireNombreDepuisValeurCss(flecheRect.left), gaucheFleche, duree);
-        } else {
-            menuRect.left = `${gaucheMenu}%`;
-            flecheRect.left = `${gaucheFleche}%`;
-        }
+            this.animerNombre({ depart: lireNombreDepuisValeurCss(menuRect.left), arrivee: gaucheMenu,
+                duree: this.obtenirDureeMenu(etatApplication), appliquer });
+        } else appliquer(gaucheMenu);
 
         this.mettreAJourFlecheMenu({ flecheText, positionMenu, menuOuvert });
         this.retournerOngletPliageSelonPosition({ flecheRect, positionMenu });
+    }
+
+    synchroniserJonctionMenu(etatApplication, menuRect, flecheRect) {
+        if (!menuRect || !flecheRect) return;
+        const largeur = this.obtenirLargeurMenu(etatApplication, menuRect);
+        if (!(largeur > 0)) return;
+        const position = etatApplication.interface.parametres.positionMenu;
+        const signe = position === PositionMenu.GAUCHE || position === "gauche" ? 1 : -1;
+        const gauche = lireNombreDepuisValeurCss(menuRect.left, 0);
+        const largeurParent = Number(menuRect.parent?._currentMeasure?.width)
+            || Number(etatApplication.gui?.advancedTexture?.getSize?.()?.width) || 0;
+        // Les bordures Babylon sont tracées à l'intérieur de leurs rectangles.
+        // Recouvrir l'épaisseur entière de l'onglet (+ 1 pixel de sécurité) évite
+        // que ses deux traits se juxtaposent. Le menu recouvre ce chevauchement.
+        const visible = Math.max(0, Math.min(1, 1 - Math.abs(gauche) / largeur));
+        const recouvrement = largeurParent > 0
+            ? Math.min(largeur / 2, (Math.max(0, Number(flecheRect.thickness) || 0) + 1) * 100 / largeurParent) * visible : 0;
+        const offset = gauche + signe * (largeur - recouvrement);
+        const valeur = `${Number(offset.toFixed(6))}%`;
+        if (flecheRect.left !== valeur) flecheRect.left = valeur;
     }
 
     obtenirLargeurMenu(etatApplication, menuRect) {

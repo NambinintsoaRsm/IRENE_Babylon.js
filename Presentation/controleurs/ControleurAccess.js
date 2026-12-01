@@ -1,3 +1,4 @@
+import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { ServiceIconesGUI } from "../../Infrastructure/gui/ServiceIconesGUI.js";
 /**
  * @file Contrôleur de présentation du panneau Accessibilité.
@@ -37,11 +38,13 @@ export class ControleurAccess {
     }
 
     brancherDepuisNomsGUI(noms = {}) {
-        this.bouton = this.obtenir(noms.bouton)
-            ?? this.obtenir("AccesBtn");
+        this.bouton = this.trouverBoutonAccessibilite(noms.bouton ?? "AccesBtn");
+        if (this.bouton && this.etatApplication.gui?.controles) {
+            // Alias canonique utilisé par les autres contrôleurs du menu.
+            this.etatApplication.gui.controles.AccesBtn = this.bouton;
+        }
 
-        this.texteBouton = this.obtenir(noms.texte)
-            ?? this.obtenir("AccesBtnTxt")
+        this.texteBouton = this.trouverEnfantParNom(this.bouton, noms.texte ?? "AccesBtnTxt")
             ?? this.trouverPremierTextBlock(this.bouton);
 
         this.panneau = this.obtenir(noms.panneau) ?? this.obtenir("AccesRect");
@@ -90,6 +93,38 @@ export class ControleurAccess {
         });
     }
 
+    trouverBoutonAccessibilite(nom) {
+        const texture = this.etatApplication.gui?.advancedTexture;
+        const menu = texture?.getControlByName?.("MainMenuRect") ?? this.obtenir("MainMenuRect");
+        const descendants = [];
+        const parcourir = c => {
+            if (!c) return;
+            descendants.push(c);
+            for (const enfant of c.children ?? []) parcourir(enfant);
+        };
+        parcourir(menu);
+        const estConteneur = c => typeof c?.addControl === "function";
+        const exact = descendants.find(c => c.name === nom && estConteneur(c));
+        if (exact) return exact;
+        const texte = descendants.find(c => /^(?:Acces|Access|Acc)BtnTxt$/i.test(c.name ?? ""));
+        if (estConteneur(texte?.parent)) return texte.parent;
+        const variantes = descendants.filter(c => estConteneur(c) &&
+            /^(?:acc(?:es|ess|essibilite|esibilite)?|accessibility)(?:btn|ico|icon|rect)$/i.test(c.name ?? ""));
+        const boutons = variantes.filter(c => /btn$/i.test(c.name));
+        if (boutons.length === 1) return boutons[0];
+        if (variantes.length === 1) return variantes[0];
+        // Anciennes interfaces : un seul bouton rond restant dans BotGrid.
+        const bas = descendants.find(c => c.name === "BotGrid");
+        const ronds = (bas?.children ?? []).filter(c => estConteneur(c) &&
+            !/loupe|avis|ferm|quit|zoom/i.test(c.name ?? "") &&
+            (c.getClassName?.() === "Ellipse" || Number(c.cornerRadius) >= 20 ||
+                (c.width === c.height && c.fixedRatio === 1)));
+        if (ronds.length === 1) return ronds[0];
+        // Aucun choix arbitraire si plusieurs contrôles portent un nom proche.
+        const global = texture?.getControlByName?.(nom) ?? this.obtenir(nom);
+        return estConteneur(global) ? global : null;
+    }
+
     preparerBoutonIcone() {
         if (!this.bouton || !globalThis.BABYLON?.GUI) return;
 
@@ -109,10 +144,7 @@ export class ControleurAccess {
         this.bouton.paddingRight = "0px";
         this.bouton.paddingTop = "0px";
         this.bouton.paddingBottom = "0px";
-        this.bouton.cornerRadius = Math.max(
-            Number(this.bouton.cornerRadius) || 0,
-            50
-        );
+        // Conserver le rayon défini dans le JSON.
 
         if (this.texteBouton) {
             this.texteBouton.text = "";
@@ -127,55 +159,77 @@ export class ControleurAccess {
             this.texteBouton._markAsDirty?.();
         }
 
-        this.supprimerIconesBoutonExistantes(this.bouton, "AccesBtnIcon");
-
-        this.couleurIconeCourante = this.couleurIconeAccessibilite();
-
-        const icone = this.serviceIconesGUI.creerImage(
-            "AccesBtnIcon",
-            this.creerDataUriIconeAccessibilite(this.couleurIconeCourante),
-            undefined,
-            { categorie: "accessibilite" }
-        );
-
-        icone.metadata = {
-            sourceBibliotheque: "Google Material Icons",
-            icone: "accessibility_new",
-            licence: "Apache-2.0"
-        };
-
-        this.bouton.addControl?.(icone);
-        this.iconeBouton = icone;
+        this.mettreAJourCouleurIcone({ forcer: true });
         this.planifierSynchronisationCouleurIcone();
-
-        this.bouton._markAsDirty?.();
-        this.etatApplication.gui?.advancedTexture?.markAsDirty?.();
     }
 
     planifierSynchronisationCouleurIcone() {
         const appliquer = () => this.mettreAJourCouleurIcone();
-
         requestAnimationFrame(appliquer);
         setTimeout(appliquer, 80);
         setTimeout(appliquer, 180);
         setTimeout(appliquer, 350);
     }
 
+    // Le pictogramme du menu est dessiné directement, indépendamment de l'accueil.
     mettreAJourCouleurIcone({ forcer = false } = {}) {
-        if (!this.iconeBouton) return false;
-
+        const bouton = this.bouton;
+        if (!bouton || !globalThis.BABYLON?.GUI) return false;
         const couleur = this.couleurIconeAccessibilite();
-
-        if (!forcer && couleur === this.couleurIconeCourante) {
-            return false;
-        }
-
+        const regle = configurationIconesGUI.accessibilite;
+        const precedente = this.iconeBouton;
+        const couleurPrecedente = this.couleurIconeCourante;
+        const icone = this.serviceIconesGUI.installerAccessibiliteVectorielle(bouton, regle.nom, couleur);
+        if (!icone) return false;
+        this.iconeBouton = icone;
         this.couleurIconeCourante = couleur;
-        this.iconeBouton.source = this.creerDataUriIconeAccessibilite(couleur);
-        this.iconeBouton._markAsDirty?.();
-        this.bouton?._markAsDirty?.();
-        this.etatApplication.gui?.advancedTexture?.markAsDirty?.();
-        return true;
+        let change = precedente !== icone || couleurPrecedente !== couleur;
+        const proprietes = { alpha: 1, isVisible: true, notRenderable: false,
+            isHitTestVisible: false, isPointerBlocker: false };
+        for (const [cle, valeur] of Object.entries(proprietes)) {
+            if (icone[cle] !== valeur) { icone[cle] = valeur; change = true; }
+        }
+        if (change || forcer) {
+            icone._markAsDirty?.();
+            bouton._markAsDirty?.();
+            this.etatApplication.gui?.advancedTexture?.markAsDirty?.();
+        }
+        return change;
+    }
+
+    diagnosticIcone() {
+        const b = this.bouton;
+        const i = this.iconeBouton;
+        return {
+            bouton: b?.name ?? null,
+            boutonVisible: b?.isVisible ?? null,
+            fondBouton: b?.background ?? null,
+            largeurBouton: b?.widthInPixels ?? null,
+            hauteurBouton: b?.heightInPixels ?? null,
+            icone: i?.name ?? null,
+            rattachee: Boolean(i && b?.children?.includes(i)),
+            renduVectoriel: i?.metadata?.renduAccessibiliteVectoriel === true,
+            nombreDessins: i?.metadata?.nombreDessins ?? 0,
+            imageChargee: i?.isLoaded ?? null,
+            parent: i?.parent?.name ?? null,
+            ancetres: (() => {
+                const resultat = [];
+                for (let c = b; c; c = c.parent) resultat.push({ nom: c.name,
+                    visible: c.isVisible, alpha: c.alpha, notRenderable: c.notRenderable });
+                return resultat;
+            })(),
+            visible: i?.isVisible ?? null,
+            alpha: i?.alpha ?? null,
+            largeurIcone: i?.widthInPixels ?? null,
+            hauteurIcone: i?.heightInPixels ?? null,
+            couleur: this.couleurIconeCourante,
+            enfants: (b?.children ?? []).map(c => ({ nom: c.name, type: c.getClassName?.(), visible: c.isVisible, zIndex: c.zIndex })),
+            candidatsMenu: (this.etatApplication.gui?.advancedTexture?.getDescendants?.() ?? [])
+                .filter(c => /acces|access|ico|botgrid/i.test(c.name ?? ""))
+                .map(c => ({ nom: c.name, parent: c.parent?.name, type: c.getClassName?.(), visible: c.isVisible })),
+            controlesAccessibilite: (this.etatApplication.gui?.advancedTexture?.getDescendants?.() ?? [])
+                .filter(c => /acces|access/i.test(c.name ?? "")).map(c => c.name)
+        };
     }
 
     couleurIconeAccessibilite() {
@@ -255,10 +309,9 @@ export class ControleurAccess {
             if (this._compteurSurveillanceIcone !== 0) return;
 
             const cle = this.cleEtatCouleurIcone();
-            if (cle === this._themeObserve) return;
-
             this._themeObserve = cle;
-            this.planifierSynchronisationCouleurIcone();
+            // Répare également une image retirée ou masquée après initialisation.
+            this.mettreAJourCouleurIcone();
         });
     }
 

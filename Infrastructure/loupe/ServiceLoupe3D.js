@@ -10,6 +10,8 @@
  * Contrainte : la loupe n'est pas un zoom 2D du canvas. Elle doit conserver une
  * caméra distincte afin d'éviter la pixellisation et les traversées du modèle.
  */
+import { ServiceIconesGUI } from "../gui/ServiceIconesGUI.js";
+import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { PostTraitApparence } from "../postTraitements/PostTraitApparence.js";
 import { PostTraitNettete } from "../postTraitements/PostTraitNettete.js";
 import { PostTraitSilhouette } from "../postTraitements/PostTraitSilhouette.js";
@@ -403,7 +405,11 @@ export class ServiceLoupe3D {
     creerBoutonLoupe() {
         if (!this.advancedTexture || !globalThis.BABYLON?.GUI) return null;
 
-        const boutonExistant = this.advancedTexture.getControlByName?.("LoupeBtn") ?? null;
+        this.serviceIconesGUI ??= new ServiceIconesGUI();
+        const cibles = configurationIconesGUI.cibles;
+        const menu = this.advancedTexture.getControlByName?.(cibles.menu);
+        const boutonExistant = this.serviceIconesGUI.trouverDans(menu, cibles.loupe)
+            ?? this.advancedTexture.getControlByName?.(cibles.loupe) ?? null;
         const bouton = boutonExistant ?? BABYLON.GUI.Button.CreateSimpleButton("LoupeBtn", "🔍");
 
         bouton.name = "LoupeBtn";
@@ -431,7 +437,10 @@ export class ServiceLoupe3D {
             nePasAccessibilite: true
         };
 
-        const texte = bouton.textBlock ?? this.trouverPremierTextBlock(bouton);
+        const cibleIcone = this.serviceIconesGUI.trouverDans(bouton, cibles.loupeIcone);
+        this.iconeLoupe = this.serviceIconesGUI.installerImage(cibleIcone, "LoupeRectImage",
+            this.serviceIconesGUI.creerDataUriLoupe(), "loupe");
+        const texte = cibleIcone ? null : (bouton.textBlock ?? this.trouverPremierTextBlock(bouton));
         if (texte) {
             texte.name = texte.name || "LoupeBtnTxt";
             texte.metadata = {
@@ -1204,6 +1213,10 @@ export class ServiceLoupe3D {
             ? (sombre ? "#111111FF" : "#FFFFFFFF")
             : (sombre ? "#FFFFFFFF" : "#111111FF");
 
+        if (this.iconeLoupe) {
+            const source = this.serviceIconesGUI.creerDataUriLoupe(couleurTexte, this.actif);
+            if (this.iconeLoupe.source !== source) this.iconeLoupe.source = source;
+        }
         if (this.texteBouton) {
             this.texteBouton.metadata = {
                 ...(this.texteBouton.metadata ?? {}),

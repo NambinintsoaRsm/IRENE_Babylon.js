@@ -48,6 +48,7 @@ export const etatApplication = {
     },
 
     interface: {
+        accueilOuvert: false,
         parametres: profilParDefaut.interfaceUtilisateur
     },
 

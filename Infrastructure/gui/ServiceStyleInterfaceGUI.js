@@ -9,6 +9,7 @@
  */
 import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
 import { PositionMenu } from "../../Domain/interface/PositionMenu.js";
+import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { configurationBorduresGUI } from "../../Configuration/configurationBorduresGUI.js";
 import { configurationDropdownGUI } from "../../Configuration/configurationDropdownGUI.js";
 import { doitAppliquerCouleursFixesDropdown } from "../../Domain/interface/PolitiqueCouleursDropdown.js";
@@ -141,9 +142,28 @@ export class ServiceStyleInterfaceGUI {
         controle.metadata.thicknessOriginal = controle.thickness;
     }
 
+    obtenirBaseBordure(controle) {
+        this.memoriserStyleOriginal(controle);
+        const test = controle.metadata?.bordureBaseTest;
+        if (Number.isFinite(test)) return test;
+        const configuree = configurationBorduresGUI.bases?.[controle.name];
+        if (Number.isFinite(configuree)) return configuree;
+        const originale = Number(controle.metadata?.thicknessOriginal);
+        return Number.isFinite(originale) ? Math.max(1, originale) : 1;
+    }
+
+    calculerEpaisseurBordure(controle, niveau) {
+        return this.obtenirBaseBordure(controle) + Math.max(0, (Number(niveau) || 1) - 1);
+    }
+
     appliquerEpaisseurBordureBouton(bouton, taille) {
         this.memoriserStyleOriginal(bouton);
 
+        // Seul le rectangle externe porte la bordure du bouton de repli.
+        if (bouton.name === "FlecheMenuBtn") {
+            bouton.thickness = 0;
+            return;
+        }
         if (!peutModifierBordureBouton(bouton.name, configurationBorduresGUI.boutonsExclus)) {
             // Un bouton exclu conserve l'épaisseur définie avant l'application du thème.
             if (bouton.metadata?.thicknessOriginal !== undefined) {
@@ -152,7 +172,7 @@ export class ServiceStyleInterfaceGUI {
             return;
         }
 
-        bouton.thickness = taille;
+        bouton.thickness = this.calculerEpaisseurBordure(bouton, taille);
     }
 
     appliquerThemeBouton(bouton, theme, parametres) {
@@ -200,7 +220,7 @@ export class ServiceStyleInterfaceGUI {
             }
             return;
         }
-        rectangle.thickness = taille;
+        rectangle.thickness = this.calculerEpaisseurBordure(rectangle, taille);
     }
 
     appliquerThemeRectangle(rectangle, theme, parametres) {
@@ -279,19 +299,27 @@ export class ServiceStyleInterfaceGUI {
             const style = constantesInterface.stylesComposants?.boutonFermeture ?? {};
             const epaisseurMin = Number(style.epaisseurBordureMinimum) || 4;
 
-            boutonFermeture.width = style.largeur ?? "14.7%";
-            boutonFermeture.fixedRatio = Number(style.ratio) || 1;
-            boutonFermeture.fixedRatioMasterIsWidth = style.largeurPiloteRatio !== false;
-            boutonFermeture.cornerRadius = style.rayonCoin ?? 10;
-            boutonFermeture.thickness = Math.max(
-                Number(etatApplication.interface.parametres.tailleBorduresBoutons) || 0,
-                epaisseurMin
-            );
-            boutonFermeture.zIndex = style.zIndex ?? 100;
+            const libelle = controles.FermBtnTxt ?? boutonFermeture.textBlock ?? null;
+            const iconeDediee = controles.FermBtnIco
+                ?? etatApplication.gui.advancedTexture?.getControlByName?.("FermBtnIco");
+            const iconeHistorique = !iconeDediee && /^(?:x|×|✕)?$/i.test(String(libelle?.text ?? "").trim())
+                ? libelle ?? boutonFermeture.textBlock ?? null : null;
+            if (iconeHistorique) {
+                boutonFermeture.width = style.largeur ?? "14.7%";
+                boutonFermeture.fixedRatio = Number(style.ratio) || 1;
+                boutonFermeture.fixedRatioMasterIsWidth = style.largeurPiloteRatio !== false;
+                boutonFermeture.cornerRadius = style.rayonCoin ?? 10;
+                boutonFermeture.thickness = Math.max(
+                    Number(etatApplication.interface.parametres.tailleBorduresBoutons) || 0,
+                    epaisseurMin
+                );
+                boutonFermeture.zIndex = style.zIndex ?? 100;
+            }
             boutonFermeture.background = theme.boutonFond;
             boutonFermeture.color = theme.boutonBordure;
 
-            const texteFermeture = controles.FermBtnTxt ?? boutonFermeture.textBlock ?? null;
+            const texteFermeture = iconeDediee ?? iconeHistorique;
+            if (iconeDediee && libelle) libelle.color = theme.boutonTexte;
             if (texteFermeture) {
                 texteFermeture.color = theme.boutonTexte;
                 texteFermeture.outlineColor = theme.boutonTexte;
@@ -319,7 +347,10 @@ export class ServiceStyleInterfaceGUI {
         const police = String(style.policeIcone ?? constantesInterface.flechesNavigation?.police ?? "Arial");
         const poids = String(style.poidsIcone ?? "700");
         const epaisseurContour = Math.max(0, Number(style.epaisseurVisuelleIcone) || 0);
-        const margeRatio = Math.max(0, Math.min(0.35, Number(style.margeInterieureRatio) || 0));
+        const regleCroix = [configurationIconesGUI.croixQuitter, configurationIconesGUI.croixAccueil]
+            .find(regle => regle.nom === texte.name);
+        const margeRatio = Math.max(0, Math.min(0.35,
+            Number(regleCroix?.margeRatio ?? style.margeInterieureRatio) || 0));
         const tailleMinimum = Math.max(1, Number(style.tailleIconeMinimumPx) || 1);
 
         texte.metadata = texte.metadata || {};
@@ -328,6 +359,12 @@ export class ServiceStyleInterfaceGUI {
         texte.metadata.nePasAutoFit = true;
         texte.metadata.texteDynamique = false;
         texte.metadata.texteOriginal = caractere;
+        texte.metadata.nePasCentrerOptiquement = true;
+        texte.isVisible = true;
+        texte.isHitTestVisible = false;
+        texte.isPointerBlocker = false;
+        texte.characterSpacing = 0;
+        texte.outlineColor = texte.color;
 
         texte.text = caractere;
         texte.fontFamily = police;
@@ -345,7 +382,9 @@ export class ServiceStyleInterfaceGUI {
         texte.outlineWidth = epaisseurContour;
 
         const appliquer = () => {
-            const mesure = bouton._currentMeasure;
+            // Le X de Quitter doit tenir dans sa cellule, non dans tout le bouton.
+            // La croix d'accueil possède elle aussi sa propre mesure.
+            const mesure = regleCroix ? texte._currentMeasure : bouton._currentMeasure;
             const largeur = Number(mesure?.width) || 0;
             const hauteur = Number(mesure?.height) || 0;
 
@@ -365,7 +404,15 @@ export class ServiceStyleInterfaceGUI {
                 hauteurDisponible
             });
 
-            texte.fontSize = Math.max(tailleMinimum, Math.floor(tailleCalculee));
+            if (regleCroix) {
+                // La boîte de ligne doit aussi tenir dans la cellule pour éviter
+                // le rognage du glyphe par Babylon. Convertir en pixels de référence.
+                const ratio = Number(texte.host?.idealRatio) || 1;
+                const taille = Math.max(1, Math.floor(Math.min(tailleCalculee, hauteur * 0.78) / ratio));
+                texte.fontSize = `${taille}px`;
+            } else {
+                texte.fontSize = Math.max(tailleMinimum, Math.floor(tailleCalculee));
+            }
             texte._markAsDirty?.();
             bouton._markAsDirty?.();
             return true;
@@ -379,6 +426,10 @@ export class ServiceStyleInterfaceGUI {
         };
 
         reessayer(Math.max(0, Number(reessais) || 0));
+        // Une mesure non nulle peut encore correspondre au layout précédent.
+        if (regleCroix && typeof requestAnimationFrame === "function") {
+            requestAnimationFrame(() => requestAnimationFrame(() => reessayer(3)));
+        }
         this.brancherRecalculIconeFermetureAuResize(bouton, texte);
         return true;
     }

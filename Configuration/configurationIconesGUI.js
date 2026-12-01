@@ -28,9 +28,19 @@ export const configurationIconesGUI = Object.freeze({
             "ContBtnDropText", "TextuBtnDropTxt", "LumBtnDropTxt",
             "PlcDropBtnIcoTxt", "LumDropBtnIcoTxt", "ZoomBtnDropTxt"
         ]),
-        exclusCentrageOptique: Object.freeze(["FlecheMenuBtnTxt"])
+        exclusCentrageOptique: Object.freeze(["FlecheMenuBtnTxt", "ImpDropBtnTxt", "AppDropBtnTxt"])
     }),
+    cibles: Object.freeze({
+        menu: "MainMenuRect", accueil: "BienvRect", accueilIcone: "BienvIco",
+        accessibilite: "AccesBtn", fermeture: "FermBtn", fermetureIcone: "FermBtnIco",
+        fermetureTexte: "FermBtnTxt", loupe: "LoupeBtn", loupeIcone: "LoupeRect"
+    }),
+    loupe: Object.freeze({ largeur: "85%", hauteur: "85%", zIndex: 10 }),
     fermeture: Object.freeze({ symbole: "X", police: "Arial" }),
+    // Les deux croix ont des cellules et des proportions indépendantes.
+    croixQuitter: Object.freeze({ nom: "FermBtnIco", margeRatio: 0.12 }),
+    croixAccueil: Object.freeze({ nom: "BienvFermBtnIco", margeRatio: 0.12 }),
+    accueilAccessibilite: Object.freeze({ nom: "BienvAccessibiliteIcon", largeur: "85%", hauteur: "85%", zIndex: 20 }),
     accueil: Object.freeze({ resolutionCanvas: 128, zIndex: 20 }),
     accessibilite: Object.freeze({
         nom: "AccesBtnIcon", largeur: "85%", hauteur: "85%", zIndex: 10,

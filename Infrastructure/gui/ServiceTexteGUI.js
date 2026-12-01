@@ -24,7 +24,9 @@ export class ServiceTexteGUI {
 
         this.nomsTextesIconesExclus = new Set([
             "LoupeBtnTxt",
-            "AccesBtnTxt"
+            "AccesBtnTxt",
+            "ImpDropBtnTxt",
+            "AppDropBtnTxt"
         ]);
 
         // La liste des flèches est centralisée dans constantesInterface afin que
@@ -922,7 +924,8 @@ export class ServiceTexteGUI {
         const texte = String(textBlock?.text ?? textBlock?.metadata?.texteOriginal ?? "").trim();
         const parent = textBlock?.parent;
 
-        return textBlock?.metadata?.nePasModifierTailleTexte === true
+        return (constantesInterface.stylesComposants?.boutonFermeture?.nomsTextesIcones ?? []).includes(nom)
+            || textBlock?.metadata?.nePasModifierTailleTexte === true
             || textBlock?.metadata?.nePasAccessibilite === true
             || this.nomsTextesIconesExclus.has(nom)
             || parent?.metadata?.estBoutonLoupe3D === true

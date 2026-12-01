@@ -28,6 +28,7 @@ export class ControleurProfil {
                     appliquerProfilUC,
                     reinitialiserProfilUC,
                     serviceStyleInterfaceGUI,
+                    serviceAnimationGUI = null,
                     serviceTexteGUI,
                     serviceCameraBabylon,
                     serviceSceneBabylon = null,
@@ -48,6 +49,7 @@ export class ControleurProfil {
         this.reinitialiserProfilUC = reinitialiserProfilUC;
 
         this.serviceStyleInterfaceGUI = serviceStyleInterfaceGUI;
+        this.serviceAnimationGUI = serviceAnimationGUI;
         this.serviceTexteGUI = serviceTexteGUI;
         this.serviceCameraBabylon = serviceCameraBabylon;
         this.serviceSceneBabylon = serviceSceneBabylon;
@@ -313,6 +315,12 @@ export class ControleurProfil {
     }
 
     appliquerEffetsVisuels({ appliquerCamera = true } = {}) {
+        // Le profil peut avoir changé le côté du menu après son initialisation.
+        // Synchroniser les panneaux, les décalages et la flèche avant le prochain clic.
+        this.serviceStyleInterfaceGUI.appliquerPositionMenu(
+            this.etatApplication,
+            this.serviceAnimationGUI
+        );
         this.serviceStyleInterfaceGUI.appliquerTheme(this.etatApplication);
         this.serviceTexteGUI.appliquerParametresTexte(this.etatApplication);
 

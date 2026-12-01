@@ -4,6 +4,20 @@
  * Ajouter ici les noms tels qu'ils figurent dans guiTexture.json ou les noms des contrôles s'ils sont définis autre part.
  */
 export const configurationBorduresGUI = Object.freeze({
+    // Base visuelle au niveau 1 ; les autres contrôles gardent leur base JSON
+    // (au moins 1 pour les contrôles déjà soumis au réglage global).
+    bases: Object.freeze({
+        MainMenuRect: 3,
+        BienvRect: 3,
+        FlecheMenuRect: 3,
+        BienvFermBtn: 3,
+        FlecheMenuBtn: 0,
+        LoupeBtn: 1,
+        ImpBtn: 1,
+        AppBtn : 1
+
+
+    }),
     boutonsExclus: Object.freeze([
         "FlecheMenuBtn",
         "FntFmBtn0",
@@ -24,8 +38,6 @@ export const configurationBorduresGUI = Object.freeze({
     ]),
     // Les rectangles listés ici conservent leur épaisseur issue du JSON.
     rectanglesExclus: Object.freeze([
-        "FichOptnRect",
-        "ConfOptnRect",
-        "OutiRect"
+        "BienvIco"
     ])
 });

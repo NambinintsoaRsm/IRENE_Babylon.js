@@ -1,3 +1,4 @@
+import { configurationBorduresGUI } from "./Configuration/configurationBorduresGUI.js";
 /**
  * @file Point d'entrée et composition de l'application ANNA.
  *
@@ -309,7 +310,7 @@ function recupererTousLesControles(advancedTexture) {
         "EspaceRect",
 
         // Bouton flottant et fenêtre de confirmation de fermeture.
-        "FermBtn", "FermBtnTxt", "FermRect", "FermMainGrid", "FermBtnGrid", "Fermer",
+        "FermBtn", "FermBtnIco", "FermBtnTxt", "FermRect", "FermMainGrid", "FermBtnGrid", "Fermer",
         "FermerBtn", "FermerBtnTxt", "AnnulerBtn", "AnnulerBtnTxt",
 
         "ZoomBtn", "ZoomBtnDropTxt", "ZoomBtnTxt", "ZoomReintBtn", "ZoomReintBtnTxt",
@@ -341,7 +342,10 @@ function brancherFermetureApplication({ etatApplication, destination = "#", avan
     const controles = etatApplication?.gui?.controles ?? {};
     const panneau = controles.FermRect;
     const boutonOuvrir = controles.FermBtn;
-    const icone = controles.FermBtnTxt;
+    const libelle = controles.FermBtnTxt ?? boutonOuvrir?.textBlock ?? null;
+    const iconeDediee = controles.FermBtnIco
+        ?? etatApplication.gui?.advancedTexture?.getControlByName?.("FermBtnIco");
+    const icone = iconeDediee ?? (/^(?:x|×|✕)?$/i.test(String(libelle?.text ?? "").trim()) ? libelle : null);
     const titre = controles.Fermer;
     const boutonAnnuler = controles.AnnulerBtn;
     const texteAnnuler = controles.AnnulerBtnTxt ?? boutonAnnuler?.textBlock ?? null;
@@ -362,14 +366,18 @@ function brancherFermetureApplication({ etatApplication, destination = "#", avan
     // Le bouton de fermeture est une action globale : il doit rester facilement
     // repérable quel que soit le thème ou l’épaisseur de bordure choisie ailleurs.
     const styleBoutonFermeture = constantesInterface.stylesComposants?.boutonFermeture ?? {};
-    boutonOuvrir.width = styleBoutonFermeture.largeur ?? "4.7%";
-    boutonOuvrir.fixedRatio = Number(styleBoutonFermeture.ratio) || 1;
-    boutonOuvrir.fixedRatioMasterIsWidth = styleBoutonFermeture.largeurPiloteRatio !== false;
-    boutonOuvrir.cornerRadius = styleBoutonFermeture.rayonCoin ?? 10;
-    boutonOuvrir.thickness = Math.max(
-        Number(boutonOuvrir.thickness) || 0,
-        Number(styleBoutonFermeture.epaisseurBordureMinimum) || 4
-    );
+    // Ancien bouton X seul : conserver la compatibilité. Le bouton Quitter
+    // moderne possède un libellé et une cellule d'icône : géométrie du JSON.
+    if (!iconeDediee && icone) {
+        boutonOuvrir.width = styleBoutonFermeture.largeur ?? "4.7%";
+        boutonOuvrir.fixedRatio = Number(styleBoutonFermeture.ratio) || 1;
+        boutonOuvrir.fixedRatioMasterIsWidth = styleBoutonFermeture.largeurPiloteRatio !== false;
+        boutonOuvrir.cornerRadius = styleBoutonFermeture.rayonCoin ?? 10;
+        boutonOuvrir.thickness = Math.max(
+            Number(boutonOuvrir.thickness) || 0,
+            Number(styleBoutonFermeture.epaisseurBordureMinimum) || 4
+        );
+    }
     boutonOuvrir.zIndex = styleBoutonFermeture.zIndex ?? 100;
     boutonOuvrir.hoverCursor = "pointer";
     boutonOuvrir.isPointerBlocker = true;
@@ -381,8 +389,10 @@ function brancherFermetureApplication({ etatApplication, destination = "#", avan
         icone.metadata.nePasAccessibilite = true;
         icone.metadata.nePasAutoFit = true;
         icone.text = styleBoutonFermeture.caractereIcone ?? "X";
-        icone.fontFamily = String(etatApplication?.interface?.parametres?.police || constantesInterface.policeDefaut || "Arial");
-        icone.fontSize = styleBoutonFermeture.tailleIcone ?? "63%";
+        icone.fontFamily = styleBoutonFermeture.policeIcone ?? "Arial";
+        // La taille est calculée par ServiceStyleInterfaceGUI sur la cellule réelle.
+        icone.isHitTestVisible = false;
+        icone.isPointerBlocker = false;
         icone.fontWeight = styleBoutonFermeture.poidsIcone ?? "700";
         icone.outlineWidth = Number(styleBoutonFermeture.epaisseurVisuelleIcone) || 0;
         icone.outlineColor = icone.color;
@@ -1113,6 +1123,7 @@ async function main() {
         appliquerProfilUC,
         reinitialiserProfilUC,
         serviceStyleInterfaceGUI,
+        serviceAnimationGUI,
         serviceTexteGUI,
         serviceCameraBabylon,
         serviceSceneBabylon,
@@ -1271,26 +1282,171 @@ async function main() {
             planifier: () => serviceTexteResponsiveGUI.planifierAjustement(),
             debug: (actif = true) => serviceTexteResponsiveGUI.debug(actif)
         };
+
+        // Tests de bordures : mêmes limites et Use Cases que les sliders GUI.
+        const validerBordureConsole = (valeur, groupe) => {
+            const regle = constantesInterface.sliderBordures[groupe];
+            if (!Number.isInteger(valeur) || valeur < regle.minimum || valeur > regle.maximum) {
+                throw new Error(`Bordure ${groupe} : entier entre ${regle.minimum} et ${regle.maximum}.`);
+            }
+            return valeur;
+        };
+        const lireBorduresConsole = () => ({
+            menu: etatApplication.interface.parametres.tailleBorduresMenu,
+            boutons: etatApplication.interface.parametres.tailleBorduresBoutons
+        });
+        const appliquerBordureConsole = (groupe, valeur) => {
+            validerBordureConsole(valeur, groupe);
+            const menus = groupe === "menus";
+            const noms = NOMS_GUI.menuReglages;
+            const controles = etatApplication.gui.controles;
+            const chercher = nom => obtenir(controles, nom)
+                ?? etatApplication.gui.advancedTexture?.getControlByName?.(nom);
+            if (menus) {
+                changerBordureMenuUC.executer(valeur);
+                serviceStyleInterfaceGUI.appliquerBorduresMenus(etatApplication, valeur);
+            } else {
+                changerBordureBoutonUC.executer(valeur);
+                serviceStyleInterfaceGUI.appliquerBorduresBoutons(etatApplication, valeur);
+            }
+            const slider = chercher(menus ? noms.bordureMenuSlider : noms.bordureBoutonSlider);
+            const texte = chercher(menus ? noms.bordureMenuValeurTxt : noms.bordureBoutonValeurTxt);
+            if (slider && slider.value !== valeur) slider.value = valeur;
+            controleurInterface.afficherValeurBordure(texte, valeur);
+            serviceTexteResponsiveGUI.planifierAjustement();
+            return lireBorduresConsole();
+        };
+        const controleBordure = nom => {
+            const texture = etatApplication.gui.advancedTexture;
+            const c = texture?.getControlByName?.(nom);
+            if (!(c instanceof BABYLON.GUI.Rectangle)) throw new Error(`Contrôle de bordure introuvable : ${nom}`);
+            const bouton = c instanceof BABYLON.GUI.Button;
+            const exclus = bouton ? configurationBorduresGUI.boutonsExclus : configurationBorduresGUI.rectanglesExclus;
+            if (exclus.includes(nom)) throw new Error(`Bordure fixe : ${nom}`);
+            return { c, bouton };
+        };
+        const appliquerBaseConsole = (nom, valeur = null) => {
+            const { c, bouton } = controleBordure(nom);
+            if (valeur !== null && (!Number.isInteger(valeur) || valeur < 0 || valeur > 20)) {
+                throw new Error("Épaisseur de base : entier de 0 à 20.");
+            }
+            c.metadata ??= {};
+            if (valeur === null) delete c.metadata.bordureBaseTest;
+            else c.metadata.bordureBaseTest = valeur;
+            const p = etatApplication.interface.parametres;
+            if (bouton) serviceStyleInterfaceGUI.appliquerEpaisseurBordureBouton(c, p.tailleBorduresBoutons);
+            else serviceStyleInterfaceGUI.appliquerEpaisseurBordureRectangle(c, p.tailleBorduresMenu);
+            etatApplication.gui.advancedTexture.markAsDirty();
+            serviceTexteResponsiveGUI.planifierAjustement();
+            return { nom, base: serviceStyleInterfaceGUI.obtenirBaseBordure(c), epaisseur: c.thickness };
+        };
+        window.testBordures = {
+            base: appliquerBaseConsole,
+            bases: () => (etatApplication.gui.advancedTexture.getDescendants() ?? [])
+                .filter(c => c instanceof BABYLON.GUI.Rectangle)
+                .map(c => ({ nom: c.name, base: serviceStyleInterfaceGUI.obtenirBaseBordure(c),
+                    epaisseur: c.thickness, fixe: (c instanceof BABYLON.GUI.Button
+                        ? configurationBorduresGUI.boutonsExclus : configurationBorduresGUI.rectanglesExclus).includes(c.name) })),
+            menu: valeur => appliquerBordureConsole("menus", valeur),
+            boutons: valeur => appliquerBordureConsole("boutons", valeur),
+            appliquer: (menu, boutons) => {
+                validerBordureConsole(menu, "menus");
+                validerBordureConsole(boutons, "boutons");
+                appliquerBordureConsole("menus", menu);
+                return appliquerBordureConsole("boutons", boutons);
+            },
+            reinitialiser: () => window.testBordures.appliquer(1, 1),
+            etat: lireBorduresConsole
+        };
+        window.annaIcones = {
+            etat: () => controleurAccess.diagnosticIcone(),
+            actualiser: () => {
+                if (!controleurAccess.bouton) controleurAccess.brancherDepuisNomsGUI(NOMS_GUI.access);
+                controleurAccess.mettreAJourCouleurIcone({ forcer: true });
+                return controleurAccess.diagnosticIcone();
+            }
+        };
+
+        // Commandes de test typographique depuis la console du navigateur.
+        const appliquerTexteConsole = () => {
+            controleurProfil.mettreAJourInterfaceDepuisEtat();
+            const controles = etatApplication.gui.controles;
+            const parametres = etatApplication.interface.parametres;
+            controleurInterface.mettreAJourLibelleTaillePolice(
+                obtenir(controles, NOMS_GUI.police.tailleValeurTxt),
+                parametres.taillePolice
+            );
+            controleurInterface.mettreAJourCocheGras(
+                obtenir(controles, "PoliGrasBtnTxt"), parametres.gras
+            );
+            serviceTexteGUI.appliquerParametresTexte(etatApplication);
+            serviceTexteResponsiveGUI.planifierAjustement();
+        };
+
+        window.testTexte = {
+            police: async (nom) => {
+                await controleurInterface.chargerPoliceSiPossible(nom);
+                changerPoliceUC.executer(nom);
+                appliquerTexteConsole();
+            },
+            gras: (actif = true) => {
+                changerGrasUC.executer(actif);
+                appliquerTexteConsole();
+            },
+            taille: (niveau) => {
+                changerTaillePoliceUC.executer(niveau);
+                appliquerTexteConsole();
+            },
+            appliquer: async (police, taille, gras = false) => {
+                await controleurInterface.chargerPoliceSiPossible(police);
+                changerPoliceUC.executer(police);
+                changerTaillePoliceUC.executer(taille);
+                changerGrasUC.executer(gras);
+                appliquerTexteConsole();
+            },
+            taillePx: (taille) => {
+                if (!Number.isFinite(taille) || taille <= 0) {
+                    throw new Error("Taille de police invalide.");
+                }
+                serviceTexteGUI.appliquerTailleNavigateurPx(etatApplication, taille);
+                serviceTexteResponsiveGUI.planifierAjustement();
+            },
+            etat: () => ({ ...etatApplication.interface.parametres })
+        };
     }
 
     serviceStyleInterfaceGUI.appliquerTheme(etatApplication);
     serviceTexteGUI.appliquerParametresTexte(etatApplication);
     serviceTexteResponsiveGUI.planifierAjustement();
 
-    // L'accueil appartient à la texture GUI principale.
+    // L'accueil fait partie de guiTexture.json : BienvRect est dans la texture principale.
+    // Ne jamais charger ni disposer une deuxième texture pour ce panneau.
     const controleurAccueil = new ControleurAccueil({
         etatApplication,
         serviceBlocagePointeurGUI,
         advancedTexture: etatApplication.gui.advancedTexture
     });
-    try {
-        controleurAccueil.installer();
-        etatApplication.scenes.sceneGUI?.onDisposeObservable?.add?.(() => {
-            controleurAccueil.detruire();
-        });
-    } catch (erreur) {
-        console.warn("[Accueil] Impossible d'installer le panneau d'accueil.", erreur);
-        controleurAccueil.detruire();
+    controleurAccueil.installer();
+    etatApplication.scenes.sceneGUI?.onDisposeObservable?.add?.(() => controleurAccueil.detruire());
+
+    if (typeof window !== "undefined") {
+        window.annaAccueil = {
+            etat: () => ({
+                panneau: controleurAccueil.panneauAccueil?.name ?? null,
+                boutonFermer: controleurAccueil.boutonFermer?.name ?? null,
+                accueilOuvert: etatApplication.interface.accueilOuvert,
+                panneauVisible: controleurAccueil.panneauAccueil?.isVisible ?? false,
+                chargementActif: controleurModele3D.indicateurChargement?.dataset?.annaChargementActif === "true",
+                messageVisible: (() => {
+                    const indicateur = controleurModele3D.indicateurChargement;
+                    if (!indicateur?.isConnected) return false;
+                    const style = getComputedStyle(indicateur);
+                    return style.display !== "none" && style.visibility !== "hidden";
+                })()
+            }),
+            ouvrir: () => controleurAccueil.ouvrir(),
+            fermer: () => controleurAccueil.fermer()
+        };
     }
 
     // On crée une première sauvegarde légère dès que l’interface est prête.
@@ -1303,7 +1459,13 @@ async function main() {
     boucleRenduBabylon.lancer(
         etatApplication.moteur,
         etatApplication.scenes.scene3D,
-        etatApplication.scenes.sceneGUI
+        etatApplication.scenes.sceneGUI,
+        () => {
+            const ouvert = controleurAccueil.synchroniserDepuisPanneau();
+            controleurModele3D.synchroniserVisibiliteChargement();
+            return ouvert;
+        },
+        etatApplication.gui.advancedTexture
     );
     boucleRenduBabylon.gererRedimensionnement(etatApplication.moteur);
 
@@ -1587,7 +1749,8 @@ function preparerTexteDynamique(textBlock, texteParDefaut = "") {
 function initialiserAccessibiliteApresProfil({ profilRestaure, toggleAccessUC, controleurAccess }) {
     const accessibiliteProfil = profilRestaure?.accessibilite;
     const choixProfilExiste = typeof accessibiliteProfil?.actif === "boolean";
-    const doitActiver = choixProfilExiste ? accessibiliteProfil.actif : true;
+    // Sans choix sauvegardé, le mode Accessibilité démarre désactivé.
+    const doitActiver = choixProfilExiste ? accessibiliteProfil.actif : false;
 
     etatApplication.accessibilite = {
         ...(etatApplication.accessibilite ?? {}),

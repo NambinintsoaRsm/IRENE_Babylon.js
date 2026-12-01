@@ -21,17 +21,15 @@ export const constantesInterface = Object.freeze({
     /**
      * Approximation du gras TextMesh Pro : caractères Regular renforcés
      * par un fin contour, sans basculer sur le fichier Bold natif.
-     * La valeur n'est PAS l'équivalent numérique du _WeightBold Unity.
      * Pour retrouver le rendu historique, mettre actif à false.
      */
     grasTexte: Object.freeze({
-        actif: false,
+        actif: true,
         poidsBase: "400",
-        epaisseurContourPx: 1.6
+        epaisseurContourPx: 1.4
     }),
 
     /**
-     * Expérience sans Unicode : espacement proportionnel entre les graphèmes,
      * uniquement quand Gras est actif. 0.02 = 2 % de la taille de police.
      * Valeurs suggérées : 0, 0.015, 0.025, 0.04. Pas de valeur en pixels.
      */
@@ -127,7 +125,6 @@ export const constantesInterface = Object.freeze({
         // La grande flèche latérale est volontairement laissée exactement comme
         // dans guiTexture.json.
         exclusCentrageOptique: Object.freeze([
-            "FlecheMenuBtnTxt"
         ])
     }),
 
@@ -306,7 +303,8 @@ export const constantesInterface = Object.freeze({
             // réelle du bouton au moment du premier passage.
             tailleIconeFallback: "75%",
             nomsTextesIcones: Object.freeze([
-                "FermBtnTxt",
+                "FermBtnIco",
+                "BienvFermBtnIco",
                 "FermEspBtnTxt",
                 "AccFermBtnTxt"
             ]),

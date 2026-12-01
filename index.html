@@ -22,6 +22,12 @@
 
         }
 
+        /* L'indicateur HTML ne peut pas se superposer à l'accueil GUI. */
+        html[data-anna-accueil-ouvert="true"] #anna-indicateur-chargement-modele {
+            display: none !important;
+            visibility: hidden !important;
+        }
+
         @font-face {
             font-family: "Luciole";
             src: url("assets/fonts/Luciole/Luciole-Regular.woff2") format("woff2");

@@ -71,9 +71,14 @@ export class ServiceCentreTxtBtnsGUI {
 
             const decalageY = this.calculerDecalage(controle, config);
             if (decalageY === null) return;
-            const nouveauTop = base + decalageY;
-            const dernierTop = Number.parseFloat(controle.top);
-            if (Number.isFinite(dernierTop) && Math.abs(dernierTop - nouveauTop) < 0.1) return;
+            // Les métriques Canvas sont exprimées en pixels de rendu, tandis que
+            // top est soumis à la mise à l'échelle adaptative de Babylon GUI.
+            // Compensation du ratio (mode 2 validé visuellement).
+            const ratio = this.lireRatioVertical(controle);
+            const nouveauTop = base + decalageY / ratio;
+            // Comparer les valeurs de référence, pas le getter top déjà mis à l'échelle.
+            const dernierTop = controle._top?.value;
+            if (Number.isFinite(dernierTop) && Math.abs(dernierTop - nouveauTop) < 0.001) return;
 
             controle.top = `${nouveauTop.toFixed(3)}px`;
             controle._markAsDirty?.();
@@ -97,6 +102,12 @@ export class ServiceCentreTxtBtnsGUI {
         return false;
     }
 
+    lireRatioVertical(texte) {
+        if (texte._top?.ignoreAdaptiveScaling === true) return 1;
+        const ratio = Number(this.advancedTexture?.idealRatio);
+        return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+    }
+
     lirePositionDeReference(texte, metadata) {
         if (metadata.centrageBoutonTopOriginalPx !== undefined) {
             return metadata.centrageBoutonTopOriginalPx;
@@ -107,7 +118,12 @@ export class ServiceCentreTxtBtnsGUI {
         const brut = String(texte.top ?? "0px").trim();
         if (brut.endsWith("%") && Number.parseFloat(brut) !== 0) return null;
         if (!brut.endsWith("px") && !brut.endsWith("%") && brut !== "0") return null;
-        const base = Number.parseFloat(brut);
+        // Pour une position en pixels, préserver la valeur non redimensionnée
+        // du JSON (le getter top peut retourner une valeur mise à l'échelle).
+        const valeurInterne = texte._top?.value;
+        const base = brut.endsWith("px") && Number.isFinite(valeurInterne)
+            ? valeurInterne
+            : Number.parseFloat(brut);
         if (!Number.isFinite(base)) return null;
         metadata.centrageBoutonTopOriginalPx = base;
         return base;

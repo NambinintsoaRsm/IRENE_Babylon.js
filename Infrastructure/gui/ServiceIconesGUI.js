@@ -2,6 +2,80 @@ import { configurationIconesGUI } from "../../Configuration/configurationIconesG
 
 /** Adaptateur Babylon GUI des icônes, indépendant des contrôleurs. */
 export class ServiceIconesGUI {
+    trouverDans(controle, nom) {
+        if (!controle) return null;
+        if (controle.name === nom) return controle;
+        for (const enfant of controle.children ?? []) {
+            const resultat = this.trouverDans(enfant, nom);
+            if (resultat) return resultat;
+        }
+        return null;
+    }
+
+    installerImage(conteneur, nom, source, categorie) {
+        if (!conteneur || !source) return null;
+        const existante = this.trouverDans(conteneur, nom);
+        if (existante) { existante.source = source; return existante; }
+        const image = this.creerImage(nom, source, null, { categorie });
+        conteneur.addControl(image);
+        return image;
+    }
+
+    /** Pictogramme sans Image ni chargement asynchrone, dessiné dans la GUI. */
+    installerAccessibiliteVectorielle(conteneur, nom, couleur) {
+        if (!conteneur?.addControl || !globalThis.BABYLON?.GUI?.Control) return null;
+        let controle = this.trouverDans(conteneur, nom);
+        if (controle && (!controle.metadata?.renduAccessibiliteVectoriel || controle.parent !== conteneur)) {
+            controle.parent?.removeControl?.(controle);
+            controle.dispose?.();
+            controle = null;
+        }
+        if (!controle) {
+            const chemin = new Path2D(configurationIconesGUI.accessibilite.cheminSvg);
+            const regle = configurationIconesGUI.accessibilite;
+            class PictogrammeAccessibilite extends BABYLON.GUI.Control {
+                _draw(context) {
+                    const m = this._currentMeasure;
+                    if (!m || m.width <= 0 || m.height <= 0) return;
+                    const cote = Math.min(m.width, m.height);
+                    context.save();
+                    try {
+                        this._applyStates(context);
+                        context.translate(m.left + (m.width - cote) / 2,
+                            m.top + (m.height - cote) / 2);
+                        context.scale(cote / 24, cote / 24);
+                        context.fillStyle = this.color || "#000000";
+                        context.fill(chemin);
+                        this.metadata.nombreDessins = (this.metadata.nombreDessins ?? 0) + 1;
+                    } finally { context.restore(); }
+                }
+            }
+            controle = new PictogrammeAccessibilite(nom);
+            controle.metadata = { renduAccessibiliteVectoriel: true, nombreDessins: 0,
+                sourceBibliotheque: "Google Material Icons", icone: "accessibility_new",
+                licence: "Apache-2.0", nePasAutoFit: true, nePasAccessibilite: true };
+            controle.isSerializable = false;
+            controle.width = regle.largeur;
+            controle.height = regle.hauteur;
+            controle.horizontalAlignment = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
+            controle.verticalAlignment = BABYLON.GUI.Control.VERTICAL_ALIGNMENT_CENTER;
+            controle.zIndex = 100;
+            controle.isHitTestVisible = false;
+            controle.isPointerBlocker = false;
+            conteneur.addControl(controle);
+        }
+        if (controle.color !== couleur) controle.color = couleur;
+        return controle;
+    }
+
+    creerDataUriLoupe(couleur = "#000000", active = false) {
+        const forme = active
+            ? '<path d="M6 6l12 12M18 6L6 18"/>'
+            : '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5L21 21"/>';
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="${couleur.slice(0,7)}" stroke-width="2.5" stroke-linecap="round">${forme}</svg>`;
+        return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    }
+
     symbole(direction) {
         return configurationIconesGUI.fleches.symboles[direction] ?? "";
     }
@@ -128,12 +202,34 @@ export class ServiceIconesGUI {
 
     creerDataUriAccessibilite(couleur = "#000000") {
         const chemin = configurationIconesGUI.accessibilite.cheminSvg;
+        // Même pictogramme Material Icons. Le PNG évite les problèmes de
+        // chargement d'un SVG dynamique dans Babylon/Firefox.
+        this.cacheIconesAccessibilite ??= new Map();
+        const cache = this.cacheIconesAccessibilite;
+        if (cache.has(couleur)) return cache.get(couleur);
+        try {
+            const canvas = globalThis.document?.createElement?.("canvas");
+            if (canvas && typeof Path2D === "function") {
+                canvas.width = canvas.height = 256;
+                const ctx = canvas.getContext("2d");
+                if (ctx) {
+                    ctx.scale(256 / 24, 256 / 24);
+                    ctx.fillStyle = couleur;
+                    ctx.fill(new Path2D(chemin));
+                    const png = canvas.toDataURL("image/png");
+                    cache.set(couleur, png);
+                    return png;
+                }
+            }
+        } catch { /* SVG de secours si le canvas est indisponible. */ }
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" role="img" aria-label="Accessibilite"><path fill="${couleur}" d="${chemin}"/></svg>`;
         const propre = svg.replace(/\s{2,}/g, " ").trim();
         const code = typeof btoa === "function"
             ? btoa(propre)
             : (typeof Buffer !== "undefined" ? Buffer.from(propre, "utf8").toString("base64") : propre);
-        return `data:image/svg+xml;base64,${code}`;
+        const source = `data:image/svg+xml;base64,${code}`;
+        cache.set(couleur, source);
+        return source;
     }
 
     creerDataUriPng(type, couleur = "#000000") {
