@@ -237,7 +237,7 @@ const NOMS_GUI = Object.freeze({
         bouton: "AccesBtn",
         texte: "AccesBtnTxt",
         panneau: "AccesRect",
-        retour: "AccesRetourBtn",
+        retour: "AccesFermBtn",
         caseBtn: "AccessCheckBtn",
         caseTxt: "AccessCheckBtnTxt"
     },
@@ -316,7 +316,7 @@ function recupererTousLesControles(advancedTexture) {
         "ZoomBtn", "ZoomBtnDropTxt", "ZoomBtnTxt", "ZoomReintBtn", "ZoomReintBtnTxt",
 
         "TextuTailleSlider", "TextuTailleTxt", "TxtuReintBtn", "TxtuReintBtnTxt",
-        "AccesBtn", "AccesBtnTxt", "AccesRect", "AccesRetourBtn", "AccesRetourBtnTxt",
+        "AccesBtn", "AccesBtnTxt", "AccesRect", "AccesFermBtn", "AccesRetourBtn", "AccesRetourBtnTxt",
         "AccessCheckBtn", "AccessCheckBtnTxt"
     ].forEach((nom) => {
         controles[nom] = recherche.obtenir(nom, false);
@@ -793,8 +793,24 @@ function installerGestionBoutonsFlottants({ etatApplication, scene, serviceLoupe
     let dernierControleMs = 0;
     const delaiControleMs = 80;
 
+    // Les noms du menu de sauvegarde peuvent être identiques à ceux du menu actif.
+    // Ne jamais rechercher BotGrid ni ses boutons globalement si le menu actif existe.
+    const menuPrincipal = obtenirControle("MainMenuRect");
+    const trouverDansMenu = (controle, nom) => {
+        if (!controle) return null;
+        if (controle.name === nom) return controle;
+        for (const enfant of controle.children ?? []) {
+            const resultat = trouverDansMenu(enfant, nom);
+            if (resultat) return resultat;
+        }
+        return null;
+    };
+    const obtenirControleMenu = (nom) => menuPrincipal
+        ? trouverDansMenu(menuPrincipal, nom)
+        : obtenirControle(nom);
+
     // BotGrid ne doit jamais capturer les clics lorsqu'il est masqué.
-    const botGrid = obtenirControle("BotGrid");
+    const botGrid = obtenirControleMenu("BotGrid");
     if (botGrid) {
         botGrid.isPointerBlocker = false;
         botGrid._markAsDirty?.();
@@ -815,7 +831,7 @@ function installerGestionBoutonsFlottants({ etatApplication, scene, serviceLoupe
         if (dernierEtat === disponible) return;
         dernierEtat = disponible;
 
-        nomsBoutonsFlottants.forEach((nom) => appliquerDisponibilite(obtenirControle(nom), disponible));
+        nomsBoutonsFlottants.forEach((nom) => appliquerDisponibilite(obtenirControleMenu(nom), disponible));
 
         if (botGrid) {
             botGrid.isVisible = disponible;

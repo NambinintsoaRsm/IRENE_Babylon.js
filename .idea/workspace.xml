@@ -2,11 +2,8 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique.">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/RenduEspacementGrasGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/RenduEspacementGrasGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteResponsiveGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceTexteResponsiveGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccueil.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/main.js" afterDir="false" />
     </list>
@@ -88,7 +85,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "version-fluide-refonte-test-iconetxt",
+    "git-widget-placeholder": "version-fluide-refonte",
     "javascript.preferred.runtime.type.id": "node",
     "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
     "nodejs_package_manager_path": "npm",

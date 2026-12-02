@@ -28,7 +28,7 @@ export const configurationIconesGUI = Object.freeze({
             "ContBtnDropText", "TextuBtnDropTxt", "LumBtnDropTxt",
             "PlcDropBtnIcoTxt", "LumDropBtnIcoTxt", "ZoomBtnDropTxt"
         ]),
-        exclusCentrageOptique: Object.freeze(["FlecheMenuBtnTxt", "ImpDropBtnTxt", "AppDropBtnTxt"])
+        exclusCentrageOptique: Object.freeze(["FlecheMenuBtnTxt"])
     }),
     cibles: Object.freeze({
         menu: "MainMenuRect", accueil: "BienvRect", accueilIcone: "BienvIco",

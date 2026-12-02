@@ -48,7 +48,12 @@ export class ControleurAccess {
             ?? this.trouverPremierTextBlock(this.bouton);
 
         this.panneau = this.obtenir(noms.panneau) ?? this.obtenir("AccesRect");
-        this.boutonRetour = this.obtenir(noms.retour) ?? this.obtenir("AccesRetourBtn");
+        this.boutonRetour = this.trouverEnfantParNom(this.panneau, noms.retour ?? "AccesFermBtn")
+            ?? this.trouverEnfantParNom(this.panneau, "AccesFermBtn")
+            ?? this.trouverEnfantParNom(this.panneau, "AccesRetourBtn");
+        // Le GUI Editor peut exporter le panneau ouvert : le démarrage doit
+        // toujours partir d'un panneau fermé, avant le suivi du menu principal.
+        this.fermerPanneau();
         this.caseBtn = this.obtenir(noms.caseBtn) ?? this.obtenir("AccessCheckBtn");
         this.caseTxt = this.obtenir(noms.caseTxt) ?? this.obtenir("AccessCheckBtnTxt") ?? this.trouverPremierTextBlock(this.caseBtn);
         this.titre = this.obtenir(noms.titre) ?? this.obtenir("AccesTitle");
@@ -421,10 +426,15 @@ export class ControleurAccess {
     preparerTitreAccessibilite() {
         if (!this.titre) return;
 
+        // Les services de texte peuvent déjà avoir mémorisé le libellé du JSON.
+        const texteOriginal = String(this.titre.metadata?.texteOriginal
+            ?? this.titre.metadata?.responsiveTexteOriginal
+            ?? this.titre.text ?? "");
+
         this.titre.metadata = {
             ...(this.titre.metadata ?? {}),
-            texteOriginal: "Accessibilité",
-            responsiveTexteOriginal: "Accessibilité",
+            texteOriginal,
+            responsiveTexteOriginal: texteOriginal,
             titreAccessibilite: true,
             roleAccessibilite: "titre",
             roleTexte: "titre",
@@ -434,7 +444,7 @@ export class ControleurAccess {
             facteurMinAutoFit: 0.45,
             tailleMinAutoFitPx: 14
         };
-        this.titre.text = "Accessibilité";
+        this.titre.text = texteOriginal;
         this.titre.resizeToFit = false;
         this.titre.textWrapping = false;
         this.titre.clipContent = true;
