@@ -135,23 +135,25 @@ export class ControleurAccueil {
         const theme = obtenirThemeInterface(this.etatApplication?.interface?.parametres?.theme);
         const couleurBrute = String(theme?.boutonTexte ?? "#000000");
         const couleur = /^#[0-9a-f]{6}/i.test(couleurBrute) ? couleurBrute.slice(0, 7) : "#000000";
-        if (!this.iconeAccessibilite) {
-            const regle = configurationIconesGUI.accueilAccessibilite;
-            this.iconeAccessibilite = this.serviceIconesGUI.installerImage(cible, regle.nom,
-                this.serviceIconesGUI.creerDataUriAccessibilite(couleur), "accueilAccessibilite");
-            if (this.iconeAccessibilite) {
-                this.iconeAccessibilite.metadata = { ...this.iconeAccessibilite.metadata,
-                    sourceBibliotheque: "Google Material Icons", icone: "accessibility_new", licence: "Apache-2.0" };
-            }
-        } else if (couleur !== this.couleurIconeAccessibilite) {
-            this.iconeAccessibilite.source = this.serviceIconesGUI.creerDataUriAccessibilite(couleur);
+        const regle = configurationIconesGUI.accueilAccessibilite;
+        const precedente = this.iconeAccessibilite;
+        const icone = this.serviceIconesGUI.installerAccessibiliteVectorielle(
+            cible, regle.nom, couleur, { categorie: "accueilAccessibilite" });
+        if (!icone) return;
+
+        this.iconeAccessibilite = icone;
+        let change = precedente !== icone || this.couleurIconeAccessibilite !== couleur;
+        this.couleurIconeAccessibilite = couleur;
+        // Le conteneur BienvIco reste seul responsable de la zone cliquable.
+        const proprietes = { isVisible: true, notRenderable: false, alpha: 1,
+            isHitTestVisible: false, isPointerBlocker: false };
+        for (const [cle, valeur] of Object.entries(proprietes)) {
+            if (icone[cle] !== valeur) { icone[cle] = valeur; change = true; }
         }
-        if (this.iconeAccessibilite) {
-            if (this.iconeAccessibilite.isVisible === false) this.iconeAccessibilite.isVisible = true;
-            if (this.iconeAccessibilite.notRenderable === true) this.iconeAccessibilite.notRenderable = false;
-            if (this.iconeAccessibilite.alpha !== 1) this.iconeAccessibilite.alpha = 1;
-            if (this.iconeAccessibilite.isHitTestVisible !== false) this.iconeAccessibilite.isHitTestVisible = false;
-            this.couleurIconeAccessibilite = couleur;
+        if (change) {
+            icone._markAsDirty?.();
+            cible._markAsDirty?.();
+            this.advancedTexture?.markAsDirty?.();
         }
     }
 

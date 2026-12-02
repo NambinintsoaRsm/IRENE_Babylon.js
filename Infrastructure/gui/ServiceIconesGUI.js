@@ -22,7 +22,7 @@ export class ServiceIconesGUI {
     }
 
     /** Pictogramme sans Image ni chargement asynchrone, dessiné dans la GUI. */
-    installerAccessibiliteVectorielle(conteneur, nom, couleur) {
+    installerAccessibiliteVectorielle(conteneur, nom, couleur, { categorie = "accessibilite" } = {}) {
         if (!conteneur?.addControl || !globalThis.BABYLON?.GUI?.Control) return null;
         let controle = this.trouverDans(conteneur, nom);
         if (controle && (!controle.metadata?.renduAccessibiliteVectoriel || controle.parent !== conteneur)) {
@@ -32,7 +32,7 @@ export class ServiceIconesGUI {
         }
         if (!controle) {
             const chemin = new Path2D(configurationIconesGUI.accessibilite.cheminSvg);
-            const regle = configurationIconesGUI.accessibilite;
+            const regle = configurationIconesGUI[categorie] ?? configurationIconesGUI.accessibilite;
             class PictogrammeAccessibilite extends BABYLON.GUI.Control {
                 _draw(context) {
                     const m = this._currentMeasure;
@@ -59,7 +59,8 @@ export class ServiceIconesGUI {
             controle.height = regle.hauteur;
             controle.horizontalAlignment = BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_CENTER;
             controle.verticalAlignment = BABYLON.GUI.Control.VERTICAL_ALIGNMENT_CENTER;
-            controle.zIndex = 100;
+            // Conserver la priorité historique du menu et la configuration de l’accueil.
+            controle.zIndex = categorie === "accessibilite" ? 100 : (regle.zIndex ?? 100);
             controle.isHitTestVisible = false;
             controle.isPointerBlocker = false;
             conteneur.addControl(controle);
