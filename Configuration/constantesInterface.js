@@ -136,7 +136,6 @@ export const constantesInterface = Object.freeze({
         "Arial",
         "Liberation",
         "Luciole",
-        "OpenDyslexic",
         "Tiresias"
     ]),
 

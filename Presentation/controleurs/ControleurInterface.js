@@ -77,13 +77,7 @@ export class ControleurInterface {
     }
 
     obtenirToutesOptionsPolice() {
-        return [
-            { nomCourt: "OpenDys", police: "OpenDyslexic" },
-            { nomCourt: "Liberation", police: "Liberation" },
-            { nomCourt: "Luciole", police: "Luciole" },
-            { nomCourt: "Tiresias", police: "Tiresias" },
-            { nomCourt: "Arial", police: "Arial" }
-        ];
+        return constantesInterface.policesDisponibles.map(police => ({ nomCourt: police, police }));
     }
 
     trouverOptionPolice(police) {
@@ -137,6 +131,7 @@ export class ControleurInterface {
             const option = optionsListe[index];
 
             if (!option) {
+                if (bouton.metadata) delete bouton.metadata.optionPolice;
                 bouton.isVisible = false;
                 return;
             }
@@ -160,9 +155,7 @@ export class ControleurInterface {
         const toutes = this.obtenirToutesOptionsPolice();
         const selectionPolice = selection?.police ?? constantesInterface.policeDefaut;
 
-        // Le menu contient toujours les quatre polices autres que la sélection.
-        // OpenDys reste donc disponible lorsque Luciole est la valeur par défaut,
-        // et Luciole revient automatiquement dans la liste si OpenDys est choisie.
+        // Le menu propose les polices autres que la sélection.
         return toutes
             .filter((option) => option.police !== selectionPolice)
             .slice(0, limite);
@@ -208,7 +201,11 @@ export class ControleurInterface {
 
         boutonsOptions.forEach((bouton, index) => {
             const option = optionsInitiales[index];
-            if (!option) return;
+            if (!option) {
+                bouton.isVisible = false;
+                if (bouton.metadata) delete bouton.metadata.optionPolice;
+                return;
+            }
 
             bouton.metadata = bouton.metadata || {};
             bouton.metadata.optionPolice = {
@@ -372,7 +369,7 @@ export class ControleurInterface {
 
         // Le service d'auto-fit relit texteOriginal/responsiveTexteOriginal.
         // Les deux valeurs doivent donc suivre la sélection courante, sinon
-        // l'ajustement responsive réaffiche l'ancien libellé « OpenDys ».
+        // l'ajustement responsive réaffiche l'ancien libellé de la police précédente.
         textBlock.metadata.texteOriginal = libelle;
         textBlock.metadata.responsiveTexteOriginal = libelle;
         delete textBlock.metadata.responsiveFontSizeBasePx;

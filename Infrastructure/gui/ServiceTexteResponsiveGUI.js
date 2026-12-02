@@ -14,7 +14,7 @@ import { mesurerTexteAvecEspacement } from "../../Domain/interface/EspacementGra
  */
 export class ServiceTexteResponsiveGUI {
     constructor({
-        policeCible = "OpenDyslexic",
+        policeCible = constantesInterface.policeDefaut,
         tailleMinAbsolue = 8,
         facteurMinDefaut = 0.35,
         debug = constantesInterface.sliderTaillePolice?.debugAutoFit === true
@@ -911,7 +911,7 @@ export class ServiceTexteResponsiveGUI {
 
     /**
      * Ajustement dédié aux courts textes d'aide qui doivent rester compacts
-     * avec OpenDyslexic. Le contenu vient toujours du GUI : seuls les espaces
+     * avec certaines polices. Le contenu vient toujours du GUI : seuls les espaces
      * d'affichage sont remplacés par des espaces fins insécables.
      *
      * On teste d'abord une seule ligne. Si elle ne tient pas, on cherche la
@@ -941,7 +941,7 @@ export class ServiceTexteResponsiveGUI {
 
         // U+202F : espace fine insécable. Elle conserve une séparation lisible
         // sans l'écartement très large que peut produire un espace standard
-        // avec OpenDyslexic dans Babylon GUI.
+        // avec certaines polices dans Babylon GUI.
         const espaceCompact = "\u202F";
         const depart = Math.max(tailleMin, Math.round(tailleBase));
         const maxLignes = Math.max(1, Math.min(2, Number(lignesMax) || 1));

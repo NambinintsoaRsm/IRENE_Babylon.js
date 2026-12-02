@@ -677,7 +677,7 @@ export class ControleurModele3D {
     }
 
     afficherChargement(message = "Chargement...") {
-        // OpenDyslexic est correctement chargée dans le reste de l'interface,
+        // Une police web peut être correctement chargée dans le reste de l'interface,
         // mais le TextBlock Babylon GUI utilisé ici reste instable avec cette
         // police dans certains navigateurs : le rectangle est rendu alors que
         // les glyphes du canvas disparaissent. Le message de chargement est donc
@@ -791,7 +791,7 @@ export class ControleurModele3D {
             .trim() || "Arial";
         const poids = parametres.gras === true ? "700" : "400";
 
-        // DOM/CSS gère correctement les polices web. Si OpenDyslexic n'est pas
+        // DOM/CSS gère correctement les polices web. Si la police active n'est pas
         // encore disponible au premier frame, Arial reste visible puis le
         // navigateur remplace automatiquement la police dès son chargement.
         texte.style.fontFamily = `"${police}", Arial, sans-serif`;

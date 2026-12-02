@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique.">
-      <change beforePath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationIconesGUI.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/main.js" afterDir="false" />
-    </list>
+    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix : correction de l'icone de l'access sur le panneau d'accueil" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -85,7 +80,7 @@
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "version-fluide-refonte",
+    "git-widget-placeholder": "version-fluide-refonte-integration-access",
     "javascript.preferred.runtime.type.id": "node",
     "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
     "nodejs_package_manager_path": "npm",
@@ -467,7 +462,23 @@
       <option name="project" value="LOCAL" />
       <updated>1796132138593</updated>
     </task>
-    <option name="localTasksCounter" value="41" />
+    <task id="LOCAL-00041" summary="fix : correction du bottom grid qui disparaissais, paramètre os désactiver par défaut, centrage recalibrer">
+      <option name="closed" value="true" />
+      <created>1796220575167</created>
+      <option name="number" value="00041" />
+      <option name="presentableId" value="LOCAL-00041" />
+      <option name="project" value="LOCAL" />
+      <updated>1796220575167</updated>
+    </task>
+    <task id="LOCAL-00042" summary="fix : correction de l'icone de l'access sur le panneau d'accueil">
+      <option name="closed" value="true" />
+      <created>1796221136243</created>
+      <option name="number" value="00042" />
+      <option name="presentableId" value="LOCAL-00042" />
+      <option name="project" value="LOCAL" />
+      <updated>1796221136243</updated>
+    </task>
+    <option name="localTasksCounter" value="43" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -505,8 +516,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="v2 glb" />
-    <MESSAGE value="correction lumière et backface culling" />
     <MESSAGE value="correction lumière" />
     <MESSAGE value="changement de modele" />
     <MESSAGE value="correction background, contraste" />
@@ -530,7 +539,9 @@
     <MESSAGE value="feat(gui) : ajout d'espace entre les letrtres lors de passage en gras avec un system de draw" />
     <MESSAGE value="fix(gui) : suppression de l'ancienne interface d'acceuil ( gui + code)" />
     <MESSAGE value="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique." />
-    <option name="LAST_COMMIT_MESSAGE" value="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique." />
+    <MESSAGE value="fix : correction du bottom grid qui disparaissais, paramètre os désactiver par défaut, centrage recalibrer" />
+    <MESSAGE value="fix : correction de l'icone de l'access sur le panneau d'accueil" />
+    <option name="LAST_COMMIT_MESSAGE" value="fix : correction de l'icone de l'access sur le panneau d'accueil" />
     <option name="GROUP_MULTIFILE_MERGE_BY_DIRECTORY" value="true" />
   </component>
 </project>

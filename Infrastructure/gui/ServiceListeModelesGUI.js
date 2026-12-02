@@ -327,7 +327,7 @@ export class ServiceListeModelesGUI {
             facteurMinAutoFit: 0.45
         };
 
-        // Espaces normaux : ils permettent le retour à la ligne avec OpenDyslexic.
+        // Espaces normaux : ils permettent le retour à la ligne avec certaines polices.
         textBlock.text = texteOriginal;
 
         const fondBouton = estActif

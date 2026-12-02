@@ -66,7 +66,7 @@ export class ServiceTexteGUI {
         // Libellés de section qui disposent visuellement d'assez de place,
         // mais dont le contrôle GUI est parfois peu haut dans le JSON. Sans
         // rôle explicite, l'auto-fit pouvait les réduire beaucoup plus que les
-        // boutons, notamment avec OpenDyslexic en taille navigateur 32 px.
+        // boutons, notamment avec certaines polices en taille navigateur 32 px.
         this.nomsLibellesSections = new Set([
             // Configurations / Scène
             "ConfThmTxt",
@@ -234,7 +234,7 @@ export class ServiceTexteGUI {
             textBlock.metadata.texteOriginal = String(textBlock.text ?? "");
         }
 
-        const police = parametres.police || "OpenDyslexic";
+        const police = parametres.police || constantesInterface.policeDefaut;
         const niveau = Number.isInteger(parametres.taillePolice)
             ? parametres.taillePolice : constantesInterface.taillePoliceDefaut;
         textBlock.fontFamily = police;
@@ -801,7 +801,7 @@ export class ServiceTexteGUI {
             textBlock.metadata.responsiveTexteOriginal = textBlock.metadata.texteOriginal ?? textBlock.text;
         }
 
-        // Aucun facteur fixe spécifique à OpenDyslexic : l'auto-fit mesure la
+        // Aucun facteur fixe spécifique à certaines polices : l'auto-fit mesure la
         // police réellement active et ne réduit le texte que si nécessaire.
         textBlock.fontSize = `${tailleAppliquee}px`;
         textBlock._markAsDirty?.();

@@ -154,10 +154,9 @@ const NOMS_GUI = Object.freeze({
         texteSelection: "PlcDropBtnTxt",
         liste: "PlcTyPoScrollV",
         options: [
-            { bouton: "FntFmBtn0", valeur: "OpenDyslexic" },
-            { bouton: "FntFmBtn1", valeur: "Liberation" },
-            { bouton: "FntFmBtn2", valeur: "Tiresias" },
-            { bouton: "FntFmBtn3", valeur: "Arial" }
+            { bouton: "FntFmBtn0", valeur: "Liberation" },
+            { bouton: "FntFmBtn1", valeur: "Tiresias" },
+            { bouton: "FntFmBtn2", valeur: "Arial" }
         ],
         grasBtn: "PoliGrasBtn",
         tailleSlider: "BdSzMenuSlider",
@@ -611,7 +610,7 @@ function brancherFermetureApplication({ etatApplication, destination = "#", avan
         });
 
         // Les couleurs sont remises après l'ajustement afin que les métadonnées
-        // d'OpenDyslexic ou un ancien thème ne puissent pas rendre un texte invisible.
+        // de certaines polices ou un ancien thème ne puissent pas rendre un texte invisible.
         if (titre) titre.color = couleurTexte;
         if (texteAnnuler) texteAnnuler.color = texteBouton;
         if (texteFermer) texteFermer.color = texteBouton;
@@ -637,7 +636,7 @@ function brancherFermetureApplication({ etatApplication, destination = "#", avan
         const famille = obtenirPoliceCourante();
 
         // Premier affichage immédiat avec la pile de secours. L'utilisateur ne
-        // voit jamais une fenêtre vide, même avec OpenDyslexic.
+        // voit jamais une fenêtre vide, même avec certaines polices.
         changerVisibilite(true, { transparent: false });
         appliquerPresentationFenetre();
 
@@ -989,7 +988,7 @@ async function main() {
 
     const basculerMenuUC = new BasculerMenuUC(etatApplication);
 
-    const changerPoliceUC = new ChangerPoliceUC(etatApplication);
+    const changerPoliceUC = new ChangerPoliceUC(etatApplication, constantesInterface.policesDisponibles);
     const changerTaillePoliceUC = new ChangerTaillePoliceUC(etatApplication);
     const changerThemeInterfaceUC = new ChangerThemeInterfaceUC(etatApplication);
     const changerPositionMenuUC = new ChangerPositionMenuUC(etatApplication);

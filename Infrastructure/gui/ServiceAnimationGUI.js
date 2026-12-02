@@ -274,7 +274,7 @@ export class ServiceAnimationGUI {
         const departAlpha = Number.isFinite(rect.alpha) ? rect.alpha : 0;
 
         // L'auto-fit ne doit pas mesurer les textes pendant que la hauteur du
-        // panneau est encore en cours d'animation. Avec OpenDyslexic, cela
+        // panneau est encore en cours d'animation. Avec certaines polices, cela
         // pouvait mémoriser une boîte trop petite lors de la première ouverture.
         this.animerHauteurRect(rect, departHauteur, hauteur, duree, () => {
             rect.height = `${hauteur}px`;

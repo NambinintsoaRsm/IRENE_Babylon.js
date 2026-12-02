@@ -12,6 +12,7 @@
  */
 import { ProfilUtilisateur } from "../../Domain/profil/ProfilUtilisateur.js";
 import { normaliserNiveauPolice } from "../../Domain/interface/NiveauPolice.js";
+import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { constantesSauvegarde } from "../../Configuration/constantesSauvegarde.js";
 
 import { ParametresInterface } from "../../Domain/interface/ParametresInterface.js";
@@ -339,7 +340,8 @@ export class StockageProfilLocal {
 
         return new ProfilUtilisateur({
             interfaceUtilisateur: new ParametresInterface({
-                police: reglages.interfaceUtilisateur?.police,
+                police: constantesInterface.policesDisponibles.includes(reglages.interfaceUtilisateur?.police)
+                    ? reglages.interfaceUtilisateur.police : constantesInterface.policeDefaut,
                 // Une ancienne variation (%) ne correspond pas à un niveau additif.
                 // En l'absence de marqueur explicite, restaurer le niveau 1.
                 taillePolice: reglages.interfaceUtilisateur?.formatTaillePolice === "niveau-additif-v1"

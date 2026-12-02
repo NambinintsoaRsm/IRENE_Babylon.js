@@ -1,12 +1,13 @@
-import { ParametresInterface } from "../../Domain/interface/ParametresInterface.js";
+
 
 export class ChangerPoliceUC {
-    constructor(etatApplication) {
+    constructor(etatApplication, policesAutorisees) {
+        this.policesAutorisees = policesAutorisees;
         this.etatApplication = etatApplication;
     }
 
     executer(police) {
-        if (typeof police !== "string" || police.trim() === "") {
+        if (typeof police !== "string" || !this.policesAutorisees.includes(police)) {
             throw new Error("La police demandée est invalide.");
         }
 

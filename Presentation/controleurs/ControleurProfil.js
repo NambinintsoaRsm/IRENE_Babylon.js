@@ -1,3 +1,4 @@
+import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { constantesLumiere } from "../../Configuration/constantesLumiere.js";
 /**
  * @file Orchestration du chargement et des sauvegardes du profil utilisateur.
@@ -522,8 +523,7 @@ export class ControleurProfil {
     }
 
     libellePolice(police) {
-        if (police === "OpenDyslexic") return "OpenDys";
-        return police || "OpenDys";
+        return constantesInterface.policesDisponibles.includes(police) ? police : constantesInterface.policeDefaut;
     }
 
     libelleLumiere(type) {
