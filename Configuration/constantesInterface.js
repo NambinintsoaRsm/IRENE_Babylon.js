@@ -61,7 +61,9 @@ export const constantesInterface = Object.freeze({
             survolClair: "#E6E6E6", survolSombre: "#303030",
             supplementBordure: 2, dureeMs: 150, echelleClic: 0.95
         }),
-        interrupteur: Object.freeze({ diametreRatio: 0.75, dureeMs: 150 }),
+        interrupteur: Object.freeze({ diametreRatio: 0.75, dureeMs: 150,
+            largeurRatio: 2, hauteurRatio: 1, espacementRatio: 0.35,
+            margeRatio: 0.08, margeMinPx: 2, decalageOptiqueYPx: -2 }),
         reinitialiser: Object.freeze({ fondClair: "#E6E6E6", survolClair: "#D9D9D9", fondSombre: "#333333", survolSombre: "#444444" })
     }),
     themeDefaut: ThemeInterface.BLANC,

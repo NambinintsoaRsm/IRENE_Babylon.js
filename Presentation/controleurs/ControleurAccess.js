@@ -10,6 +10,7 @@ import { ServiceIconesGUI } from "../../Infrastructure/gui/ServiceIconesGUI.js";
  * de la GUI. Les préférences elles-mêmes restent gérées dans ToggleAccessUC.
  */
 import { ServiceSelectionPoliceGUI } from "../../Infrastructure/gui/ServiceSelectionPoliceGUI.js";
+import { ServicePositionnementEnLigneGUI, creerReservationHauteurScroll } from "../../Infrastructure/gui/ServicePositionnementEnLigneGUI.js";
 import { ServiceInterrupteurGUI } from "../../Infrastructure/gui/ServiceInterrupteurGUI.js";
 import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
 
@@ -140,6 +141,26 @@ export class ControleurAccess {
                 texte.metadata = { ...texte.metadata, texteOriginal: "", nePasAutoFit: true, nePasAccessibilite: true };
             }
             this.interrupteurEspacement = new ServiceInterrupteurGUI(bouton, constantesInterface.panneauAccessibilite.interrupteur);
+            const libelle = chercher("AcEspaTextTxt");
+            const ligne = chercher("AcEspaTextStaPan");
+            if (libelle && ligne) {
+                const texture = this.etatApplication.gui?.advancedTexture;
+                const assurerHauteur = creerReservationHauteurScroll({ texture,
+                    scroll: chercher("AccessMainScroll"), grille: chercher("AccesScroMainGrid"),
+                    section: chercher("AccessScroTopGrid"), indexSection: 0, indexLigne: 2 });
+                this.positionnementEspacement = new ServicePositionnementEnLigneGUI({
+                    texture, ligne, texte: libelle, controle: bouton, assurerHauteur,
+                    regle: constantesInterface.panneauAccessibilite.interrupteur });
+                if (this.positionnementEspacement.installer()) {
+                    const service = this.positionnementEspacement;
+                    window.testInterrupteur = {
+                        etat: () => { const etat = service.etat(); console.log(etat); return etat; },
+                        decalageY: valeur => service.regler("decalageY", valeur),
+                        marge: valeur => service.regler("marge", valeur),
+                        reset: () => service.reset()
+                    };
+                }
+            }
             bouton.onPointerClickObservable?.add(() => {
                 const actif = this.etatApplication.interface.parametres.espacementTexte !== true;
                 this.changerEspacementTexteUC.executer(actif);

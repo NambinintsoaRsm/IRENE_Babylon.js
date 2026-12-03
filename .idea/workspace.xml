@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="fix : correction de l'icone de l'access sur le panneau d'accueil" />
+    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Configuration/constantesInterface.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/constantesInterface.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -66,27 +71,27 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Node.js.ParametresCamera.js.executor": "Run",
-    "Node.js.ServiceCameraBabylon.js.executor": "Run",
-    "Node.js.ServiceLoupe3D.js.executor": "Run",
-    "Node.js.ServiceLumiereBabylon.js.executor": "Run",
-    "Node.js.constantesContours.js.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "version-fluide-refonte-integration-access",
-    "javascript.preferred.runtime.type.id": "node",
-    "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
-    "nodejs_package_manager_path": "npm",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Node.js.ParametresCamera.js.executor&quot;: &quot;Run&quot;,
+    &quot;Node.js.ServiceCameraBabylon.js.executor&quot;: &quot;Run&quot;,
+    &quot;Node.js.ServiceLoupe3D.js.executor&quot;: &quot;Run&quot;,
+    &quot;Node.js.ServiceLumiereBabylon.js.executor&quot;: &quot;Run&quot;,
+    &quot;Node.js.constantesContours.js.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;version-fluide-refonte-integration-access&quot;,
+    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$" />
@@ -141,6 +146,7 @@
       <workItem from="1790698207674" duration="1256000" />
       <workItem from="1793889546468" duration="920000" />
       <workItem from="1794780287113" duration="25800000" />
+      <workItem from="1796225682743" duration="3734000" />
     </task>
     <task id="LOCAL-00001" summary="animIntUseCases interfaceUseCases apparenceUseCases">
       <option name="closed" value="true" />
@@ -478,7 +484,15 @@
       <option name="project" value="LOCAL" />
       <updated>1796221136243</updated>
     </task>
-    <option name="localTasksCounter" value="43" />
+    <task id="LOCAL-00043" summary="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes">
+      <option name="closed" value="true" />
+      <created>1796286403483</created>
+      <option name="number" value="00043" />
+      <option name="presentableId" value="LOCAL-00043" />
+      <option name="project" value="LOCAL" />
+      <updated>1796286403484</updated>
+    </task>
+    <option name="localTasksCounter" value="44" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -516,8 +530,6 @@
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="correction lumière" />
-    <MESSAGE value="changement de modele" />
     <MESSAGE value="correction background, contraste" />
     <MESSAGE value="Revert &quot;correction background, contraste&quot;&#10;&#10;This reverts commit 8b60e0eb51c003c790d89710c399240c1225b553." />
     <MESSAGE value="correction après merge" />
@@ -541,7 +553,9 @@
     <MESSAGE value="fix(gui): stabiliser les réglages, l’accueil et le centrage des contrôles&#10;&#10;Masquer la vue 3D et les indicateurs pendant l’accueil sans arrêter le calcul de saillance.&#10;Synchroniser la position du menu avec le profil et désactiver l’accessibilité par défaut.&#10;Séparer les pictogrammes et les libellés, restaurer les icônes et préserver les épaisseurs de base.&#10;Maintenir la jonction du bouton de repli, exposer les diagnostics console et compenser le ratio GUI pour le centrage optique." />
     <MESSAGE value="fix : correction du bottom grid qui disparaissais, paramètre os désactiver par défaut, centrage recalibrer" />
     <MESSAGE value="fix : correction de l'icone de l'access sur le panneau d'accueil" />
-    <option name="LAST_COMMIT_MESSAGE" value="fix : correction de l'icone de l'access sur le panneau d'accueil" />
+    <MESSAGE value="feat : ajout de méthode de désactivation - réactivation de la sauvergade automatique et son application" />
+    <MESSAGE value="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes" />
     <option name="GROUP_MULTIFILE_MERGE_BY_DIRECTORY" value="true" />
   </component>
 </project>
