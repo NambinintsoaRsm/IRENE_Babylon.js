@@ -78,7 +78,8 @@ export class StockageProfilLocal {
 
     sauvegarderDepuisEtat(etatApplication) {
         const profil = this.creerProfilDepuisEtat(etatApplication);
-        return this.sauvegarder(profil);
+        this.sauvegarder(profil);
+        return profil;
     }
 
     /**
@@ -279,6 +280,7 @@ export class StockageProfilLocal {
                     taillePolice: profil.interfaceUtilisateur.taillePolice,
                     formatTaillePolice: "niveau-additif-v1",
                     gras: profil.interfaceUtilisateur.gras,
+                    espacementTexte: profil.interfaceUtilisateur.espacementTexte === true,
                     theme: profil.interfaceUtilisateur.theme,
                     positionMenu: profil.interfaceUtilisateur.positionMenu,
                     tailleBorduresMenu: profil.interfaceUtilisateur.tailleBorduresMenu,
@@ -348,6 +350,7 @@ export class StockageProfilLocal {
                     ? normaliserNiveauPolice(reglages.interfaceUtilisateur.taillePolice)
                     : 1,
                 gras: reglages.interfaceUtilisateur?.gras,
+                espacementTexte: reglages.interfaceUtilisateur?.espacementTexte === true,
                 theme: reglages.interfaceUtilisateur?.theme,
                 positionMenu: reglages.interfaceUtilisateur?.positionMenu,
                 tailleBorduresMenu: reglages.interfaceUtilisateur?.tailleBorduresMenu,

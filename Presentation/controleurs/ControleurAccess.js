@@ -9,7 +9,9 @@ import { ServiceIconesGUI } from "../../Infrastructure/gui/ServiceIconesGUI.js";
  * Utilisation : main.js appelle brancherDepuisNomsGUI() après le chargement complet
  * de la GUI. Les préférences elles-mêmes restent gérées dans ToggleAccessUC.
  */
-import { obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
+import { ServiceSelectionPoliceGUI } from "../../Infrastructure/gui/ServiceSelectionPoliceGUI.js";
+import { ServiceInterrupteurGUI } from "../../Infrastructure/gui/ServiceInterrupteurGUI.js";
+import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
 
 /**
  * Contrôleur du panneau Accessibilité.
@@ -19,9 +21,16 @@ import { obtenirThemeInterface } from "../../Configuration/constantesInterface.j
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, toggleAccessUC }) {
+    constructor({ etatApplication, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.toggleAccessUC = toggleAccessUC;
+        this.changerEspacementTexteUC = changerEspacementTexteUC;
+        this.changerPoliceUC = changerPoliceUC;
+        this.chargerPolice = chargerPolice;
+        this.synchroniserAncienMenuPolice = synchroniserAncienMenuPolice;
+        this.selectionPolice = new ServiceSelectionPoliceGUI(constantesInterface.panneauAccessibilite.choixPolice, serviceStyleInterfaceGUI);
+        this.numeroChoixPolice = 0;
+        this.serviceStyleInterfaceGUI = serviceStyleInterfaceGUI;
         this.serviceIconesGUI = new ServiceIconesGUI();
         this.bouton = null;
         this.panneau = null;
@@ -66,6 +75,7 @@ export class ControleurAccess {
         this.preparerBoutonIcone();
         this.preparerCaseActivation();
         this.preparerTitreAccessibilite();
+        this.preparerNouveauxControles();
         this.mettreAJourCase(this.etatApplication.accessibilite?.actif === true);
         this.installerSynchronisationCouleurDynamique();
         this.planifierAjustementTitreInitial();
@@ -96,6 +106,83 @@ export class ControleurAccess {
 
             console.log("[Accessibilité]", resultat);
         });
+    }
+
+    preparerNouveauxControles() {
+        const chercher = nom => this.trouverEnfantParNom(this.panneau, nom);
+        this.selectionPolice.installer(chercher, async police => {
+            const numero = ++this.numeroChoixPolice;
+            const avant = this.etatApplication.interface.parametres.police;
+            try {
+                await this.chargerPolice?.(police);
+                if (numero !== this.numeroChoixPolice || avant !== this.etatApplication.interface.parametres.police) return;
+                this.changerPoliceUC.executer(police);
+                this.synchroniserAncienMenuPolice?.();
+                this.forcerRafraichissementTexteApresToggle();
+                this.synchroniserChoixPolice(true);
+            } catch (erreur) { console.warn("[Accessibilité] Police non appliquée", erreur); }
+        });
+        // Précharger les quatre aperçus, sans changer le réglage utilisateur.
+        if (!this.apercusPrecharges) {
+            this.apercusPrecharges = true;
+            Promise.allSettled(constantesInterface.panneauAccessibilite.choixPolice.options.map(o => this.chargerPolice?.(o.police)))
+                .then(() => this.forcerRafraichissementTexteApresToggle());
+        }
+        this.croixPanneau = chercher(configurationIconesGUI.croixAccessibilite.nom);
+        this.boutonReinitialiser = chercher("AccesReintBtn");
+        const bouton = chercher("AcEspaTextBtn");
+        if (bouton && !this.interrupteurEspacement) {
+            const texte = chercher("AcEspaTextBtnTxt");
+            if (texte) {
+                texte.text = "";
+                texte.isVisible = false;
+                texte.isHitTestVisible = false;
+                texte.metadata = { ...texte.metadata, texteOriginal: "", nePasAutoFit: true, nePasAccessibilite: true };
+            }
+            this.interrupteurEspacement = new ServiceInterrupteurGUI(bouton, constantesInterface.panneauAccessibilite.interrupteur);
+            bouton.onPointerClickObservable?.add(() => {
+                const actif = this.etatApplication.interface.parametres.espacementTexte !== true;
+                this.changerEspacementTexteUC.executer(actif);
+                this.synchroniserInterrupteur(true);
+                this.forcerRafraichissementTexteApresToggle();
+            });
+        }
+        if (this.boutonReinitialiser && !this.survolReinitialiserBranche) {
+            this.survolReinitialiserBranche = true;
+            this.boutonReinitialiser.onPointerEnterObservable?.add(() => { this.survolReinitialiser = true; this.actualiserFondReinitialiser(); });
+            this.boutonReinitialiser.onPointerOutObservable?.add(() => { this.survolReinitialiser = false; this.actualiserFondReinitialiser(); });
+        }
+        this.synchroniserNouveauxControles();
+    }
+
+    synchroniserInterrupteur(animer = false) {
+        this.interrupteurEspacement?.synchroniser(
+            this.etatApplication.interface.parametres.espacementTexte === true,
+            this.obtenirThemeActif()?.boutonTexte ?? "#000000", animer);
+    }
+
+    actualiserFondReinitialiser() {
+        if (!this.boutonReinitialiser) return;
+        const sombre = ["noir", "gris-fonce"].includes(this.etatApplication.interface.parametres.theme);
+        const c = constantesInterface.panneauAccessibilite.reinitialiser;
+        this.boutonReinitialiser.background = sombre
+            ? (this.survolReinitialiser ? c.survolSombre : c.fondSombre)
+            : (this.survolReinitialiser ? c.survolClair : c.fondClair);
+    }
+
+    synchroniserChoixPolice(animer = false, forcer = false) {
+        const p = this.etatApplication.interface.parametres;
+        this.selectionPolice.synchroniser(p.police, this.obtenirThemeActif(), p.tailleBorduresBoutons, animer, forcer);
+    }
+
+    synchroniserNouveauxControles() {
+        this.synchroniserChoixPolice(false, true);
+        if (this.croixPanneau && this.boutonRetour) {
+            this.croixPanneau.color = this.obtenirThemeActif()?.boutonTexte ?? "#000000";
+            this.serviceStyleInterfaceGUI?.ajusterIconeFermeture(this.boutonRetour, this.croixPanneau);
+        }
+        this.synchroniserInterrupteur();
+        this.actualiserFondReinitialiser();
     }
 
     trouverBoutonAccessibilite(nom) {
@@ -317,6 +404,7 @@ export class ControleurAccess {
             this._themeObserve = cle;
             // Répare également une image retirée ou masquée après initialisation.
             this.mettreAJourCouleurIcone();
+            this.synchroniserChoixPolice(true);
         });
     }
 
@@ -511,10 +599,14 @@ export class ControleurAccess {
         this.etatApplication.gui?.advancedTexture?.markAsDirty?.();
         this.etatApplication.services?.texteResponsive?.planifierAjustement?.(80);
         this.planifierAjustementTitre();
+        this.synchroniserNouveauxControles();
     }
 
     fermerPanneau() {
         if (!this.panneau) return;
+        this.selectionPolice?.quitter();
+        this.survolReinitialiser = false;
+        this.actualiserFondReinitialiser();
 
         // Important : on masque le panneau Accessibilité sans mettre durablement
         // l'interface en état désactivé. Les autres contrôleurs Babylon GUI
@@ -634,6 +726,7 @@ export class ControleurAccess {
     }
 
     synchroniserEtatVisuel() {
+        this.synchroniserNouveauxControles();
         this.mettreAJourCase(this.etatApplication.accessibilite?.actif === true);
         this.mettreAJourCouleurIcone?.({ forcer: true });
         this.planifierAjustementTitreInitial();

@@ -6,6 +6,10 @@
  * affiche SauveRect, tandis que l'automatique reste silencieuse.
  */
 export const constantesSauvegarde = Object.freeze({
+    persistanceActive: false,
+    sauvegardeAutomatiqueActive: false,
+    sauvegardeManuelleActive: false,
+    restaurationAuDemarrageActive: false,
     /** Clé localStorage utilisée par la version actuelle. */
     cleProfil: "anna_reglages_utilisateur",
 

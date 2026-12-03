@@ -26,6 +26,8 @@ export class ControleurProfil {
                     etatApplication,
                     chargerProfilLocalUC,
                     sauvegarderProfilLocalUC,
+                    sauvegarderProfilAutomatiqueUC = sauvegarderProfilLocalUC,
+                    politiquePersistance = constantesSauvegarde,
                     appliquerProfilUC,
                     reinitialiserProfilUC,
                     serviceStyleInterfaceGUI,
@@ -46,6 +48,8 @@ export class ControleurProfil {
 
         this.chargerProfilLocalUC = chargerProfilLocalUC;
         this.sauvegarderProfilLocalUC = sauvegarderProfilLocalUC;
+        this.sauvegarderProfilAutomatiqueUC = sauvegarderProfilAutomatiqueUC;
+        this.politiquePersistance = politiquePersistance;
         this.appliquerProfilUC = appliquerProfilUC;
         this.reinitialiserProfilUC = reinitialiserProfilUC;
 
@@ -69,7 +73,12 @@ export class ControleurProfil {
         this.frameConfirmationSauvegarde = null;
     }
 
+    persistanceAutorisee(mode) {
+        return this.politiquePersistance.persistanceActive === true && this.politiquePersistance[mode] === true;
+    }
+
     chargerProfilAuDemarrage() {
+        if (!this.persistanceAutorisee("restaurationAuDemarrageActive")) return null;
         const profil = this.chargerProfilLocalUC.executer();
 
         if (!profil) {
@@ -93,9 +102,13 @@ export class ControleurProfil {
      * @param {boolean} [options.afficherConfirmation=false] Affiche SauveRect uniquement pour une sauvegarde explicitement demandée par l'utilisateur.
      * @returns {Object|null} Profil sauvegardé, ou null si l'écriture échoue.
      */
-    sauvegarderMaintenant({ afficherConfirmation = false } = {}) {
+    sauvegarderMaintenant({ afficherConfirmation = false, automatique = !afficherConfirmation } = {}) {
+        const mode = automatique ? "sauvegardeAutomatiqueActive" : "sauvegardeManuelleActive";
+        if (!this.persistanceAutorisee(mode)) return null;
         try {
-            const profil = this.sauvegarderProfilLocalUC.executer();
+            const uc = automatique ? this.sauvegarderProfilAutomatiqueUC : this.sauvegarderProfilLocalUC;
+            const profil = uc.executer();
+            if (!profil) return null;
             console.info("[Sauvegarde] Réglages locaux sauvegardés.");
 
             if (afficherConfirmation) {
@@ -266,21 +279,28 @@ export class ControleurProfil {
      * quitte la page sans cliquer sur Enregistrer, mais n'affiche pas SauveRect.
      */
     installerSauvegardeAutomatique() {
+        if (!this.persistanceAutorisee("sauvegardeAutomatiqueActive")) {
+            this.arretSauvegardeAutomatique?.abort();
+            this.sauvegardeAutomatiqueInstallee = false;
+            return;
+        }
         if (this.sauvegardeAutomatiqueInstallee || typeof window === "undefined") {
             return;
         }
 
+        this.arretSauvegardeAutomatique = new AbortController();
+        const options = { signal: this.arretSauvegardeAutomatique.signal };
         const sauvegarder = () => this.sauvegarderMaintenant();
 
-        window.addEventListener("pagehide", sauvegarder);
-        window.addEventListener("beforeunload", sauvegarder);
+        window.addEventListener("pagehide", sauvegarder, options);
+        window.addEventListener("beforeunload", sauvegarder, options);
 
         if (typeof document !== "undefined") {
             document.addEventListener("visibilitychange", () => {
                 if (document.visibilityState === "hidden") {
                     sauvegarder();
                 }
-            });
+            }, options);
         }
 
         this.sauvegardeAutomatiqueInstallee = true;

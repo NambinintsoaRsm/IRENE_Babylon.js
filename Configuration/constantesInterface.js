@@ -14,7 +14,7 @@ import { PositionMenu } from "../Domain/interface/PositionMenu.js";
 
 export const constantesInterface = Object.freeze({
     /** Valeurs chargées lorsqu'aucun profil utilisateur n'est disponible. */
-    policeDefaut: "Luciole",
+    policeDefaut: "Arial",
     taillePoliceDefaut: 1,
     grasDefaut: false,
 
@@ -48,6 +48,22 @@ export const constantesInterface = Object.freeze({
         ratio: 0.020
     }),
 
+    espacementSupplementaire: Object.freeze({ actif: true, ratio: 0.12 }),
+    panneauAccessibilite: Object.freeze({
+        choixPolice: Object.freeze({
+            options: Object.freeze([
+                Object.freeze({ bouton: "AcPoliCaraBtn", texte: "AcPoliCaraBtnRectTxt", police: "Arial" }),
+                Object.freeze({ bouton: "AcPoliCaraBtn1", texte: "AcPoliCaraBtn1RectTxt", police: "Liberation" }),
+                Object.freeze({ bouton: "AcPoliCaraBtn2", texte: "AcPoliCaraBtn2RectTxt", police: "Luciole" }),
+                Object.freeze({ bouton: "AcPoliCaraBtn3", texte: "AcPoliCaraBtn3RectTxt", police: "Tiresias" })
+            ]),
+            fondClair: "#D0D0D0", fondSombre: "#505050",
+            survolClair: "#E6E6E6", survolSombre: "#303030",
+            supplementBordure: 2, dureeMs: 150, echelleClic: 0.95
+        }),
+        interrupteur: Object.freeze({ diametreRatio: 0.75, dureeMs: 150 }),
+        reinitialiser: Object.freeze({ fondClair: "#E6E6E6", survolClair: "#D9D9D9", fondSombre: "#333333", survolSombre: "#444444" })
+    }),
     themeDefaut: ThemeInterface.BLANC,
     positionMenuDefaut: PositionMenu.DROITE,
 
@@ -304,6 +320,7 @@ export const constantesInterface = Object.freeze({
             nomsTextesIcones: Object.freeze([
                 "FermBtnIco",
                 "BienvFermBtnIco",
+                "AccesFermBtnIco",
                 "FermEspBtnTxt",
                 "AccFermBtnTxt"
             ]),

@@ -37,6 +37,7 @@ export class ServiceStyleInterfaceGUI {
         descendants.forEach((controle) => {
             this.memoriserStyleOriginal(controle);
 
+            if (configurationBorduresGUI.sansBordure.includes(controle.name)) controle.thickness = 0;
             if (controle instanceof BABYLON.GUI.Button) {
                 this.appliquerThemeBouton(controle, theme, etatApplication.interface.parametres);
                 return;
@@ -153,7 +154,10 @@ export class ServiceStyleInterfaceGUI {
     }
 
     calculerEpaisseurBordure(controle, niveau) {
-        return this.obtenirBaseBordure(controle) + Math.max(0, (Number(niveau) || 1) - 1);
+        if (configurationBorduresGUI.sansBordure.includes(controle.name)) return 0;
+        const supplement = controle.metadata?.policeSelectionnee === true
+            ? constantesInterface.panneauAccessibilite.choixPolice.supplementBordure : 0;
+        return this.obtenirBaseBordure(controle) + Math.max(0, (Number(niveau) || 1) - 1) + supplement;
     }
 
     appliquerEpaisseurBordureBouton(bouton, taille) {
@@ -214,6 +218,10 @@ export class ServiceStyleInterfaceGUI {
 
     appliquerEpaisseurBordureRectangle(rectangle, taille) {
         this.memoriserStyleOriginal(rectangle);
+        if (configurationBorduresGUI.sansBordure.includes(rectangle.name)) {
+            rectangle.thickness = 0;
+            return;
+        }
         if (!peutModifierBordureRectangle(rectangle.name, configurationBorduresGUI.rectanglesExclus)) {
             if (rectangle.metadata?.thicknessOriginal !== undefined) {
                 rectangle.thickness = rectangle.metadata.thicknessOriginal;
@@ -346,9 +354,9 @@ export class ServiceStyleInterfaceGUI {
         const caractere = String(style.caractereIcone ?? "X");
         const police = String(style.policeIcone ?? constantesInterface.flechesNavigation?.police ?? "Arial");
         const poids = String(style.poidsIcone ?? "700");
-        const epaisseurContour = Math.max(0, Number(style.epaisseurVisuelleIcone) || 0);
-        const regleCroix = [configurationIconesGUI.croixQuitter, configurationIconesGUI.croixAccueil]
+        const regleCroix = [configurationIconesGUI.croixQuitter, configurationIconesGUI.croixAccueil, configurationIconesGUI.croixAccessibilite]
             .find(regle => regle.nom === texte.name);
+        const epaisseurContour = Math.max(0, Number(regleCroix?.epaisseurContour ?? style.epaisseurVisuelleIcone) || 0);
         const margeRatio = Math.max(0, Math.min(0.35,
             Number(regleCroix?.margeRatio ?? style.margeInterieureRatio) || 0));
         const tailleMinimum = Math.max(1, Number(style.tailleIconeMinimumPx) || 1);
@@ -733,6 +741,10 @@ export class ServiceStyleInterfaceGUI {
         }
 
         advancedTexture.getDescendants().forEach((controle) => {
+            if (configurationBorduresGUI.sansBordure.includes(controle.name)) {
+                controle.thickness = 0;
+                return;
+            }
             if (controle instanceof BABYLON.GUI.Rectangle && !(controle instanceof BABYLON.GUI.Button)) {
                 this.appliquerEpaisseurBordureRectangle(controle, taille);
             }

@@ -16,6 +16,7 @@ export class ParametresInterface {
         police = "Luciole",
         taillePolice = 1,
         gras = false,
+        espacementTexte = false,
         theme = "blanc",
         positionMenu = "droite",
         tailleBorduresMenu = 1,
@@ -24,6 +25,7 @@ export class ParametresInterface {
         this.police = police;
         this.taillePolice = taillePolice;
         this.gras = gras;
+        this.espacementTexte = espacementTexte;
         this.theme = theme;
         this.positionMenu = positionMenu;
         this.tailleBorduresMenu = tailleBorduresMenu;
@@ -41,6 +43,8 @@ export class ParametresInterface {
         if (!estNiveauPoliceValide(this.taillePolice)) {
             throw new Error(`Le niveau de taille de police doit être compris entre ${NIVEAU_POLICE_MIN} et ${NIVEAU_POLICE_MAX}.`);
         }
+
+        if (typeof this.espacementTexte !== "boolean") throw new Error("Espacement du texte invalide.");
 
         if (typeof this.gras !== "boolean") {
             throw new Error("Le paramètre gras doit être un booléen.");
@@ -68,6 +72,7 @@ export class ParametresInterface {
             police: nouveauxParametres.police ?? this.police,
             taillePolice: nouveauxParametres.taillePolice ?? this.taillePolice,
             gras: nouveauxParametres.gras ?? this.gras,
+            espacementTexte: nouveauxParametres.espacementTexte ?? this.espacementTexte,
             theme: nouveauxParametres.theme ?? this.theme,
             positionMenu: nouveauxParametres.positionMenu ?? this.positionMenu,
             tailleBorduresMenu: nouveauxParametres.tailleBorduresMenu ?? this.tailleBorduresMenu,

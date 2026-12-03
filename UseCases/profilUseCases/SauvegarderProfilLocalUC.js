@@ -9,13 +9,12 @@ export class SauvegarderProfilLocalUC {
             throw new Error("Service de stockage du profil introuvable.");
         }
 
-        const donneesSauvegardees = this.stockageProfilLocal.sauvegarderDepuisEtat(this.etatApplication);
-        const profil = this.stockageProfilLocal.charger();
+        const profil = this.stockageProfilLocal.sauvegarderDepuisEtat(this.etatApplication);
 
         if (profil) {
             this.etatApplication.profil.profilActuel = profil;
         }
 
-        return profil ?? donneesSauvegardees;
+        return profil;
     }
 }

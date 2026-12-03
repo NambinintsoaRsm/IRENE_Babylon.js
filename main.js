@@ -57,6 +57,7 @@ import { PostTraitApparence } from "./Infrastructure/postTraitements/PostTraitAp
 import { PostTraitNettete } from "./Infrastructure/postTraitements/PostTraitNettete.js";
 import { PostTraitSilhouette } from "./Infrastructure/postTraitements/PostTraitSilhouette.js";
 
+import { StockageProfilConfigurable } from "./Infrastructure/stockage/StockageProfilConfigurable.js";
 import { StockageProfilLocal } from "./Infrastructure/stockage/StockageProfilLocal.js";
 import { ServiceDetectionModeles3D } from "./Infrastructure/modele3d/ServiceDetectionModeles3D.js";
 import { ServiceLoupe3D } from "./Infrastructure/loupe/ServiceLoupe3D.js";
@@ -71,6 +72,7 @@ import { ChangerThemeInterfaceUC } from "./UseCases/interfaceUseCases/ChangerThe
 import { ChangerPositionMenuUC } from "./UseCases/interfaceUseCases/ChangerPositionMenuUC.js";
 import { ChangerBordureMenuUC } from "./UseCases/interfaceUseCases/ChangerBordureMenuUC.js";
 import { ChangerBordureBoutonUC } from "./UseCases/interfaceUseCases/ChangerBordureBoutonUC.js";
+import { ChangerEspacementTexteUC } from "./UseCases/interfaceUseCases/ChangerEspacementTexteUC.js";
 import { ChangerGrasUC } from "./UseCases/interfaceUseCases/ChangerGrasUC.js";
 import { ReinitialiserInterfaceUC } from "./UseCases/interfaceUseCases/ReinitialiserInterfaceUC.js";
 
@@ -984,7 +986,15 @@ async function main() {
     const postTraitApparence = new PostTraitApparence();
     const postTraitNettete = new PostTraitNettete();
     const postTraitSilhouette = new PostTraitSilhouette();
-    const stockageProfilLocal = new StockageProfilLocal();
+    const politiquePersistance = {
+        persistanceActive: constantesSauvegarde.persistanceActive,
+        sauvegardeAutomatiqueActive: constantesSauvegarde.sauvegardeAutomatiqueActive,
+        sauvegardeManuelleActive: constantesSauvegarde.sauvegardeManuelleActive,
+        restaurationAuDemarrageActive: constantesSauvegarde.restaurationAuDemarrageActive
+    };
+    const stockageReel = new StockageProfilLocal();
+    const stockageProfilLocal = new StockageProfilConfigurable(stockageReel, politiquePersistance);
+    const stockageAutomatique = new StockageProfilConfigurable(stockageReel, politiquePersistance, "sauvegardeAutomatiqueActive");
 
     const basculerMenuUC = new BasculerMenuUC(etatApplication);
 
@@ -1030,6 +1040,10 @@ async function main() {
 
     const chargerProfilLocalUC = new ChargerProfilLocalUC(etatApplication, stockageProfilLocal);
     const sauvegarderProfilLocalUC = new SauvegarderProfilLocalUC(etatApplication, stockageProfilLocal);
+    const sauvegarderProfilAutomatiqueUC = new SauvegarderProfilLocalUC(etatApplication, stockageAutomatique);
+    const sauvegardeAutomatiqueConditionnelle = { executer: () =>
+        politiquePersistance.persistanceActive && politiquePersistance.sauvegardeAutomatiqueActive
+            ? sauvegarderProfilAutomatiqueUC.executer() : null };
     const appliquerProfilUC = new AppliquerProfilUC(etatApplication);
     const reinitialiserProfilUC = new ReinitialiserProfilUC(etatApplication);
 
@@ -1046,7 +1060,7 @@ async function main() {
         serviceLumiereBabylon,
         postTraitApparence,
         postTraitNettete,
-        sauvegarderProfilLocalUC
+        sauvegarderProfilLocalUC: sauvegardeAutomatiqueConditionnelle
     });
 
     const controleurAnimationInterface = new ControleurAnimationInterface({
@@ -1089,7 +1103,7 @@ async function main() {
         postTraitNettete,
         serviceMateriauxBabylon,
         serviceSceneBabylon,
-        sauvegarderProfilLocalUC
+        sauvegarderProfilLocalUC: sauvegardeAutomatiqueConditionnelle
     });
 
     const controleurContours = new ControleurContours({
@@ -1135,6 +1149,8 @@ async function main() {
         etatApplication,
         chargerProfilLocalUC,
         sauvegarderProfilLocalUC,
+        sauvegarderProfilAutomatiqueUC,
+        politiquePersistance,
         appliquerProfilUC,
         reinitialiserProfilUC,
         serviceStyleInterfaceGUI,
@@ -1154,6 +1170,11 @@ async function main() {
 
     const controleurAccess = new ControleurAccess({
         etatApplication,
+        changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
+        changerPoliceUC,
+        chargerPolice: police => controleurInterface.chargerPoliceSiPossible(police),
+        synchroniserAncienMenuPolice: () => controleurInterface.synchroniserDropdownPoliceDepuisEtat(),
+        serviceStyleInterfaceGUI,
         toggleAccessUC
     });
 
@@ -1238,11 +1259,24 @@ async function main() {
     // Aide de test en développement : permet de forcer la sauvegarde depuis la console
     // sans attendre la fermeture de l’onglet.
     if (typeof window !== "undefined") {
+        const reglerPersistance = (cle, actif) => {
+            politiquePersistance[cle] = actif === true;
+            controleurProfil.installerSauvegardeAutomatique();
+            return { ...politiquePersistance };
+        };
+        window.testSauvegarde = {
+            etat: () => ({ ...politiquePersistance }),
+            activer: () => reglerPersistance("persistanceActive", true),
+            desactiver: () => reglerPersistance("persistanceActive", false),
+            automatique: actif => reglerPersistance("sauvegardeAutomatiqueActive", actif),
+            manuelle: actif => reglerPersistance("sauvegardeManuelleActive", actif),
+            restauration: actif => reglerPersistance("restaurationAuDemarrageActive", actif)
+        };
         window.annaSauvegarde = {
             cle: constantesSauvegarde.cleProfil,
-            sauvegarder: () => controleurProfil.sauvegarderMaintenant(),
-            charger: () => JSON.parse(localStorage.getItem(constantesSauvegarde.cleProfil) || "null"),
-            effacer: () => localStorage.removeItem(constantesSauvegarde.cleProfil)
+            sauvegarder: () => controleurProfil.sauvegarderMaintenant({ automatique: false }),
+            charger: () => stockageProfilLocal.charger(),
+            effacer: () => stockageProfilLocal.supprimer()
         };
 
         window.annaModeles = {

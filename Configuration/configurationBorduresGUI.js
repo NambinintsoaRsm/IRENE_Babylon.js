@@ -19,6 +19,7 @@ export const configurationBorduresGUI = Object.freeze({
 
 
     }),
+    sansBordure: Object.freeze(["AccessMainScroll"]),
     boutonsExclus: Object.freeze([
         "FlecheMenuBtn",
         "FntFmBtn0",

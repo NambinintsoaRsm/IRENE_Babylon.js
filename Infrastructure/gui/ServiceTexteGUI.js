@@ -234,7 +234,9 @@ export class ServiceTexteGUI {
             textBlock.metadata.texteOriginal = String(textBlock.text ?? "");
         }
 
-        const police = parametres.police || constantesInterface.policeDefaut;
+        const apercu = constantesInterface.panneauAccessibilite.choixPolice.options
+            .find(option => option.texte === textBlock.name);
+        const police = apercu?.police || parametres.police || constantesInterface.policeDefaut;
         const niveau = Number.isInteger(parametres.taillePolice)
             ? parametres.taillePolice : constantesInterface.taillePoliceDefaut;
         textBlock.fontFamily = police;
@@ -248,7 +250,7 @@ export class ServiceTexteGUI {
         // l'auto-fit pourra réduire. Ainsi une augmentation ultérieure repart
         // bien de la nouvelle taille et non de l'ancien résultat réduit.
         textBlock.metadata.fontSizeDemandeeAutoFit = textBlock.fontSize;
-        this.appliquerGrasTexte(textBlock, parametres.gras === true);
+        this.appliquerGrasTexte(textBlock, parametres.gras === true, parametres.espacementTexte === true);
 
         // La taille demandée vient d'être recalculée (police, slider ou retour
         // au mode standard). L'auto-fit doit repartir de cette nouvelle taille
@@ -534,7 +536,7 @@ export class ServiceTexteGUI {
      * approximation en pixels sur les glyphes Regular. Ce traitement reste
      * indépendant de la taille de police et de la mise en page.
      */
-    appliquerGrasTexte(textBlock, grasActif) {
+    appliquerGrasTexte(textBlock, grasActif, espacementActif = false) {
         const reglage = constantesInterface.grasTexte ?? {};
         // Le tracking est défini en proportion de la taille réelle affichée.
         textBlock.characterSpacing = 0;
@@ -545,7 +547,8 @@ export class ServiceTexteGUI {
         const configurationEspacement = grasActif
             ? constantesInterface.espacementGras
             : constantesInterface.espacementRegular;
-        const ratio = ratioEspacementGras(configurationEspacement);
+        const ratio = ratioEspacementGras(configurationEspacement)
+            + (espacementActif ? ratioEspacementGras(constantesInterface.espacementSupplementaire) : 0);
         configurerRenduEspacementGras(textBlock, ratio);
 
         if (meta.contourGrasOriginal === undefined) {
