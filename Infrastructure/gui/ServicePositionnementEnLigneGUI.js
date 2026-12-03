@@ -68,7 +68,7 @@ export class ServicePositionnementEnLigneGUI {
         this.texte.textVerticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
         this.texte.resizeToFit = false;
         // Le layout local possède le centrage, pas le service global des boutons.
-        this.texte.metadata = { ...this.texte.metadata, nePasCentrerOptiquement: true };
+        this.texte.metadata = { ...this.texte.metadata, nePasCentrerOptiquement: true, nePasAutoFit: true };
         this.texte.lineSpacing = "0px";
         // Le wrapping local utilise les mêmes largeurs que le tracking, pas celles du moteur natif.
         this.ancienneDecoupe = this.texte._breakLines;
@@ -217,17 +217,20 @@ export function creerReservationHauteurScroll({ scroll, grille, section, indexSe
         const hg = grille._currentMeasure?.height;
         if (!(vue > 0 && hg > 0)) return;
         ratioBase ??= hg / vue;
-        const base = vue * ratioBase;
+        const hauteurBase = grille.metadata?.hauteurAgrandissementBase ?? hauteurOriginale;
+        const valeurBase = parseFloat(hauteurBase);
+        const ratioPixels = grille._height?.ignoreAdaptiveScaling ? 1 : (Number(texture?.idealRatio) || 1);
+        const base = grille.metadata?.hauteurAgrandissementBase && Number.isFinite(valeurBase) ? (hauteurBase.endsWith("%") ? vue * valeurBase / 100 : valeurBase * ratioPixels) : vue * ratioBase;
         const baseSection = base * proportionSection;
         const extra = Math.max(0, Math.ceil(hauteurRequise - baseSection * proportionLigne));
         // Ne pas toucher aux grilles quand la géométrie d'origine suffit.
         if (!extra && !extraPrecedent) return;
         const signature = `${base.toFixed(2)}:${extra}`;
-        if (signature === derniereSignature) return;
+        if (signature === derniereSignature && (!extra || grille.height !== hauteurBase)) return;
         derniereSignature = signature;
         extraPrecedent = extra;
         if (!extra) {
-            grille.height = hauteurOriginale;
+            grille.height = hauteurBase;
             definir(grille, ext); definir(section, int);
         } else {
             const hExt = ext.map((r, i) => base * r.valeur / sommeExt + (i === indexSection ? extra : 0));

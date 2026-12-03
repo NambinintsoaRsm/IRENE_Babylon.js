@@ -1,3 +1,5 @@
+import { PALIERS_TEXTE, prochainPourcentageTexte } from "../../Domain/interface/PourcentageTexte.js";
+import { ServiceAgrandissementAccessGUI } from "../../Infrastructure/gui/ServiceAgrandissementAccessGUI.js";
 import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { ServiceIconesGUI } from "../../Infrastructure/gui/ServiceIconesGUI.js";
 /**
@@ -22,8 +24,9 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
+        this.changerPourcentageTexteUC = changerPourcentageTexteUC;
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
         this.changerPoliceUC = changerPoliceUC;
@@ -76,6 +79,7 @@ export class ControleurAccess {
         this.preparerBoutonIcone();
         this.preparerCaseActivation();
         this.preparerTitreAccessibilite();
+        this.preparerAgrandissement();
         this.preparerNouveauxControles();
         this.mettreAJourCase(this.etatApplication.accessibilite?.actif === true);
         this.installerSynchronisationCouleurDynamique();
@@ -107,6 +111,72 @@ export class ControleurAccess {
 
             console.log("[Accessibilité]", resultat);
         });
+    }
+
+    preparerAgrandissement() {
+        if (!this.panneau || this.agrandissement) return;
+        const texture = this.etatApplication.gui.advancedTexture;
+        this.agrandissement = new ServiceAgrandissementAccessGUI({ panneau: this.panneau, texture,
+            configuration: constantesInterface.panneauAccessibilite.agrandissement });
+        this.moins = this.trouverEnfantParNom(this.panneau, "AcMinusBtn");
+        this.plus = this.trouverEnfantParNom(this.panneau, "AcPlusBtn");
+        this.valeurPourcentage = this.trouverEnfantParNom(this.panneau, "AcValTxt");
+        for (const [bouton, direction] of [[this.moins,-1],[this.plus,1]]) {
+            bouton?.onPointerClickObservable?.add(() => {
+                const avant = this.etatApplication.interface.parametres.pourcentageTexte ?? 100;
+                const cible = prochainPourcentageTexte(avant,direction);
+                if (cible === avant) this.agrandissement.signalerLimite(bouton);
+                else this.reglerPourcentage(cible, true);
+            });
+        }
+        const reset = this.trouverEnfantParNom(this.panneau, "AccesReintBtn");
+        reset?.onPointerClickObservable?.add(() => this.reglerPourcentage(100,true));
+        this.pourcentageAffiche = 100;
+    }
+
+    reglerPourcentage(pourcentage, animer = false) {
+        this.changerPourcentageTexteUC.executer(pourcentage);
+        this.synchroniserPourcentage(animer);
+        return pourcentage;
+    }
+
+    synchroniserPourcentage(animer = false) {
+        if (!this.agrandissement) return;
+        const p = this.etatApplication.interface.parametres.pourcentageTexte ?? 100;
+        const libelle = `${p} %`;
+        if (this.valeurPourcentage) {
+            const t = this.valeurPourcentage;
+            t.metadata = { ...t.metadata, texteDynamique: true, texteOriginal: libelle, responsiveTexteOriginal: libelle };
+            if (t.text !== libelle) t.text = libelle;
+        }
+        if (this.moins) this.moins.alpha = p === PALIERS_TEXTE[0] ? .45 : 1;
+        if (this.plus) this.plus.alpha = p === PALIERS_TEXTE.at(-1) ? .45 : 1;
+        if (this.pourcentageAffiche === p) return;
+        this.pourcentageAffiche = p;
+        this.agrandissement.changer(p/100, animer, () => {
+            this.forcerRafraichissementTexteApresToggle();
+            this.positionnementEspacement?.invaliderMesures?.();
+            this.planifierAjustementTitreInitial();
+            this.synchroniserNouveauxControles();
+        });
+    }
+
+    diagnosticAgrandissement() {
+        const textes = [];
+        const parcourir = c => {
+            if (!c) return;
+            if (c instanceof BABYLON.GUI.TextBlock && c.isVisible !== false && String(c.text ?? "").trim()) {
+                textes.push({ nom: c.name, reference: c.metadata?.fontSizeOriginal,
+                    demandee: c.metadata?.fontSizeDemandeeAutoFit,
+                    appliquee: c.fontSize, pixelsRendu: c.fontSizeInPixels });
+            }
+            for (const enfant of c.children ?? []) parcourir(enfant);
+        };
+        parcourir(this.panneau);
+        return { pourcentage: this.etatApplication.interface.parametres.pourcentageTexte,
+            facteurGeometrie: this.agrandissement?.facteur, largeurReference: this.agrandissement?.largeur,
+            largeur: this.panneau?.width, largeurPixels: this.panneau?.widthInPixels,
+            hauteurContenu: this.agrandissement?.contenu?.height, textes };
     }
 
     preparerNouveauxControles() {
@@ -197,6 +267,7 @@ export class ControleurAccess {
     }
 
     synchroniserNouveauxControles() {
+        this.synchroniserPourcentage();
         this.synchroniserChoixPolice(false, true);
         if (this.croixPanneau && this.boutonRetour) {
             this.croixPanneau.color = this.obtenirThemeActif()?.boutonTexte ?? "#000000";

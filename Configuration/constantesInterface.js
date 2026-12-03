@@ -50,6 +50,7 @@ export const constantesInterface = Object.freeze({
 
     espacementSupplementaire: Object.freeze({ actif: true, ratio: 0.12 }),
     panneauAccessibilite: Object.freeze({
+        agrandissement: Object.freeze({ dureeMs: 200, dureeLimiteMs: 150, amplitudeLimite: 0.06, largeurMaxRatio: 0.98 }),
         choixPolice: Object.freeze({
             options: Object.freeze([
                 Object.freeze({ bouton: "AcPoliCaraBtn", texte: "AcPoliCaraBtnRectTxt", police: "Arial" }),

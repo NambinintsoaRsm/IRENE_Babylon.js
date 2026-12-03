@@ -1,3 +1,4 @@
+import { ChangerPourcentageTexteUC } from "./UseCases/interfaceUseCases/ChangerPourcentageTexteUC.js";
 import { configurationBorduresGUI } from "./Configuration/configurationBorduresGUI.js";
 /**
  * @file Point d'entrée et composition de l'application ANNA.
@@ -1170,6 +1171,7 @@ async function main() {
 
     const controleurAccess = new ControleurAccess({
         etatApplication,
+        changerPourcentageTexteUC: new ChangerPourcentageTexteUC(etatApplication),
         changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
         changerPoliceUC,
         chargerPolice: police => controleurInterface.chargerPoliceSiPossible(police),
@@ -1441,6 +1443,12 @@ async function main() {
         };
 
         window.testTexte = {
+            pourcentage: valeur => controleurAccess.reglerPourcentage(valeur, true),
+            etatPourcentage: () => {
+                const diagnostic = controleurAccess.diagnosticAgrandissement();
+                console.table(diagnostic.textes);
+                return diagnostic;
+            },
             police: async (nom) => {
                 await controleurInterface.chargerPoliceSiPossible(nom);
                 changerPoliceUC.executer(nom);

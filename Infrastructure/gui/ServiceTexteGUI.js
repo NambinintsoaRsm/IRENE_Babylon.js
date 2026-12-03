@@ -243,9 +243,15 @@ export class ServiceTexteGUI {
         const tailleSource = estBoutonModeleAutoFit
             ? (textBlock.metadata.fontSizeModeleBase ?? textBlock.metadata.fontSizeOriginal)
             : textBlock.metadata.fontSizeOriginal;
-        textBlock.fontSize = this.calculerFontSizeAvecVariation(
-            tailleSource, niveau, textBlock
-        );
+        const tailleCalculee = this.calculerFontSizeAvecVariation(tailleSource, niveau, textBlock);
+        // Phase locale : le nouveau pourcentage ne modifie que le panneau d'accessibilité.
+        let ancetre = textBlock.parent;
+        while (ancetre && ancetre.name !== "AccesRect") ancetre = ancetre.parent;
+        const facteurPanneau = ancetre ? (parametres.pourcentageTexte ?? 100) / 100 : 1;
+        textBlock.metadata.facteurAgrandissementPanneau = facteurPanneau;
+        // Multiplier la valeur de référence, pas le getter Babylon déjà adaptatif.
+        textBlock.fontSize = facteurPanneau !== 1 && String(tailleCalculee).endsWith("px")
+            ? `${parseFloat(tailleCalculee) * facteurPanneau}px` : tailleCalculee;
         // On mémorise la taille demandée séparément de la taille finale que
         // l'auto-fit pourra réduire. Ainsi une augmentation ultérieure repart
         // bien de la nouvelle taille et non de l'ancien résultat réduit.
@@ -725,7 +731,7 @@ export class ServiceTexteGUI {
         const decalagePx = Math.max(0, Math.min(5, Math.round(Number(niveau) || 1) - 1));
         const tailleAppliquee = Math.max(
             10,
-            Math.round(taillePx * facteur) + decalagePx
+            (Math.round(taillePx * facteur) + decalagePx) * (textBlock.metadata.facteurAgrandissementPanneau ?? 1)
         );
 
         textBlock.metadata.tailleAccessibiliteNavigateurPx = tailleAppliquee;

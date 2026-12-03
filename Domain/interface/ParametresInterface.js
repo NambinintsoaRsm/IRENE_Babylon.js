@@ -1,3 +1,4 @@
+import { estPourcentageTexteValide } from "./PourcentageTexte.js";
 /**
  * @file Objet de valeur des préférences de l'interface utilisateur.
  *
@@ -15,6 +16,7 @@ export class ParametresInterface {
     constructor({
         police = "Luciole",
         taillePolice = 1,
+        pourcentageTexte = 100,
         gras = false,
         espacementTexte = false,
         theme = "blanc",
@@ -24,6 +26,7 @@ export class ParametresInterface {
     } = {}) {
         this.police = police;
         this.taillePolice = taillePolice;
+        this.pourcentageTexte = pourcentageTexte;
         this.gras = gras;
         this.espacementTexte = espacementTexte;
         this.theme = theme;
@@ -43,6 +46,8 @@ export class ParametresInterface {
         if (!estNiveauPoliceValide(this.taillePolice)) {
             throw new Error(`Le niveau de taille de police doit être compris entre ${NIVEAU_POLICE_MIN} et ${NIVEAU_POLICE_MAX}.`);
         }
+
+        if (!estPourcentageTexteValide(this.pourcentageTexte)) throw new RangeError("Pourcentage de texte invalide");
 
         if (typeof this.espacementTexte !== "boolean") throw new Error("Espacement du texte invalide.");
 
@@ -71,6 +76,7 @@ export class ParametresInterface {
         return new ParametresInterface({
             police: nouveauxParametres.police ?? this.police,
             taillePolice: nouveauxParametres.taillePolice ?? this.taillePolice,
+            pourcentageTexte: nouveauxParametres.pourcentageTexte ?? this.pourcentageTexte,
             gras: nouveauxParametres.gras ?? this.gras,
             espacementTexte: nouveauxParametres.espacementTexte ?? this.espacementTexte,
             theme: nouveauxParametres.theme ?? this.theme,
