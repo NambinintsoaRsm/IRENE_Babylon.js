@@ -117,6 +117,7 @@ export const constantesInterface = Object.freeze({
     /** Compensation optique verticale des libellés de boutons, après AutoFit. */
     centrageOptiqueBoutons: Object.freeze({
         actif: true,
+        mode: 2, // 3 : première lettre, à activer après validation visuelle
         decalageMaxPx: 8,
         nomsExclus: Object.freeze([])
     }),

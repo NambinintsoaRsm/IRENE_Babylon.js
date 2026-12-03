@@ -16,11 +16,22 @@ export class ServiceCentreTxtBtnsGUI {
         this.timer = null;
         this.resizeInstalle = false;
         this.policesObservees = false;
+        this.mode = constantesInterface.centrageOptiqueBoutons?.mode ?? 2;
+        this.nomsIconesFermeture = new Set(
+            constantesInterface.stylesComposants?.boutonFermeture?.nomsTextesIcones ?? []
+        );
         this.nomsFleches = new Set(constantesInterface.flechesNavigation?.noms ?? []);
     }
 
     installer(advancedTexture) {
         this.advancedTexture = advancedTexture;
+        if (typeof window !== "undefined") {
+            window.testCentrageBoutons = {
+                mode: (mode) => this.definirMode(mode),
+                etat: () => ({ mode: this.mode, actif: constantesInterface.centrageOptiqueBoutons?.actif !== false }),
+                reset: () => this.definirMode(constantesInterface.centrageOptiqueBoutons?.mode ?? 2)
+            };
+        }
         if (!this.resizeInstalle && typeof window !== "undefined") {
             window.addEventListener("resize", () => this.planifierCentrage(80), { passive: true });
             this.resizeInstalle = true;
@@ -31,6 +42,19 @@ export class ServiceCentreTxtBtnsGUI {
             this.policesObservees = true;
         }
         this.planifierCentrage();
+    }
+
+    definirMode(mode) {
+        if (![0, 1, 2, 3].includes(mode)) throw new RangeError("Mode attendu : 0, 1, 2 ou 3");
+        this.mode = mode;
+        this.appliquerCentrage();
+        this.planifierCentrage();
+        return mode;
+    }
+
+    lirePremiereLettre(texte) {
+        // Inclut les accents combinants et ignore les espaces / signes initiaux.
+        return String(texte ?? "").match(/\p{L}\p{M}*/u)?.[0] ?? null;
     }
 
     planifierCentrage(delai = 0) {
@@ -69,12 +93,12 @@ export class ServiceCentreTxtBtnsGUI {
             const base = this.lirePositionDeReference(controle, metadata);
             if (base === null) return;
 
-            const decalageY = this.calculerDecalage(controle, config);
+            const decalageY = this.mode === 0 ? 0 : this.calculerDecalage(controle, config);
             if (decalageY === null) return;
             // Les métriques Canvas sont exprimées en pixels de rendu, tandis que
             // top est soumis à la mise à l'échelle adaptative de Babylon GUI.
             // Compensation du ratio (mode 2 validé visuellement).
-            const ratio = this.lireRatioVertical(controle);
+            const ratio = this.mode === 1 ? 1 : this.lireRatioVertical(controle);
             const nouveauTop = base + decalageY / ratio;
             // Comparer les valeurs de référence, pas le getter top déjà mis à l'échelle.
             const dernierTop = controle._top?.value;
@@ -144,7 +168,14 @@ export class ServiceCentreTxtBtnsGUI {
 
         // On utilise la boîte visible réelle des glyphes, plutôt que la boîte
         // typographique qui comprend des réserves invisibles pour accents/descentes.
-        const mesure = this.contexte.measureText(String(texte.text));
+        const libelle = String(texte.text);
+        // Les pictogrammes et les symboles gardent la mesure historique.
+        // Un texte sur plusieurs lignes ne reçoit pas la nouvelle règle.
+        const premiereLettre = this.mode === 3
+            && !this.nomsIconesFermeture.has(texte.name)
+            && (texte.lines?.length ?? texte._lines?.length ?? 1) <= 1
+            ? this.lirePremiereLettre(libelle) : null;
+        const mesure = this.contexte.measureText(premiereLettre ?? libelle);
         const asc = mesure.actualBoundingBoxAscent;
         const desc = mesure.actualBoundingBoxDescent;
         const ascPolice = mesure.fontBoundingBoxAscent ?? mesure.emHeightAscent;
