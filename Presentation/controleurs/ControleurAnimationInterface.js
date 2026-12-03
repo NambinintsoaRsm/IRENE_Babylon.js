@@ -29,6 +29,7 @@ export class ControleurAnimationInterface {
         this.dropdownsPrincipaux = [];
         this.dropdownsImbriques = [];
         this.panneauxSecondaires = [];
+        this.fermeturesSupplementaires = new Set();
     }
 
     initialiserMenu({ menuRect, flecheRect, flecheText }) {
@@ -184,6 +185,15 @@ export class ControleurAnimationInterface {
         });
     }
 
+    /**
+     * Enregistre la fermeture d'un panneau géré par un autre contrôleur,
+     * sans modifier ses événements de navigation.
+     */
+    enregistrerFermetureSupplementaire(fermer) {
+        if (typeof fermer !== "function") return;
+        this.fermeturesSupplementaires.add(fermer);
+    }
+
     fermerTouteInterfaceActive() {
         this.serviceAnimationGUI.fermerTouteInterfaceActive({
             dropdowns: [
@@ -192,6 +202,10 @@ export class ControleurAnimationInterface {
             ],
             panneaux: this.panneauxSecondaires
         });
+
+        for (const fermer of this.fermeturesSupplementaires) {
+            fermer();
+        }
     }
 
     brancherBlocageInterface(controlesInterface = []) {

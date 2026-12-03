@@ -1203,6 +1203,14 @@ async function main() {
         return retour;
     };
 
+    // Accessibilité possède sa propre navigation : fermer le panneau au repli
+    // sans remplacer les événements installés par ControleurAccess.
+    controleurAnimationInterface.enregistrerFermetureSupplementaire(() => {
+        if (controleurAccess.panneau?.isVisible) {
+            controleurAccess.fermerPanneau();
+        }
+    });
+
     brancherAnimationInterface(controleurAnimationInterface);
     serviceHoverGUI.brancherDropdowns([
         ...Object.values(NOMS_GUI.accordions),
