@@ -1,3 +1,5 @@
+import { ServiceDispositionAccessGUI } from "./ServiceDispositionAccessGUI.js";
+
 /** Les getters Babylon peuvent inclure idealRatio. Lire les unités de référence. */
 function lireDimension(c, p) {
     const unite = c?.[`_${p}`];
@@ -37,6 +39,32 @@ export class ServiceAgrandissementAccessGUI {
         };
         parcourir(panneau);
     }
+    installerDisposition(interrupteur) {
+        if (typeof document === "undefined" || this.disposition) return;
+        this.disposition = new ServiceDispositionAccessGUI({ agrandissement: this, interrupteur });
+        this.disposition.installer();
+    }
+    reserverDisposition({hauteurTitre, hauteurReset, hauteurCorps, hauteurPanneau}) {
+        if (!this.lignes || this.lignes.length !== 3 || this.lignes.some(d => d.pixels || !Number.isFinite(d.valeur)) || !this.contenu || !this.hauteurContenu || !(hauteurPanneau > 0)) return;
+        const [a,b,c] = this.lignes.map(d => d.valeur);
+        const total = a+b+c;
+        if (!(total > 0 && b > 0)) return;
+        const f = Math.min(this.facteur, .45 * total / (a+c));
+        const haut = Math.max(a*f/total, hauteurTitre/hauteurPanneau);
+        const bas = Math.max(c*f/total, hauteurReset/.7/hauteurPanneau);
+        // Conserver au moins 20 % de la hauteur pour le ScrollViewer.
+        const limite = Math.max(1,(haut+bas)/.8);
+        const lignes = [haut/limite,1-(haut+bas)/limite,bas/limite];
+        lignes.forEach((v,i)=>{if(Math.abs(this.grille.getRowDefinition(i).value-v)>1e-6)this.grille.setRowDefinition(i,v,false);});
+        const ratio = this.contenu._height?.ignoreAdaptiveScaling ? 1 : Number(this.texture.idealRatio)||1;
+        const ref = this.hauteurContenu;
+        const base = ref.endsWith("%") ? hauteurPanneau*b/total*parseFloat(ref)/100*this.facteur : parseFloat(ref)*ratio*this.facteur;
+        const cible = `${(Math.max(base,hauteurCorps)/ratio).toFixed(3)}px`;
+        if(this.contenu.metadata?.hauteurAgrandissementBase !== cible) {
+            this.contenu.metadata = {...this.contenu.metadata,hauteurAgrandissementBase:cible};
+            this.contenu.height = cible;
+        }
+    }
     largeurPour(facteur) {
         const v = parseFloat(this.largeur);
         if (!Number.isFinite(v)) return this.largeur;
@@ -48,10 +76,13 @@ export class ServiceAgrandissementAccessGUI {
     }
     appliquer(facteur) {
         this.facteur = facteur;
+        const disposition = this.disposition;
+        const dispositionActive = !!disposition?.diagnostic;
         const largeur = facteur === 1 ? this.largeur : this.largeurPour(facteur);
-        if (lireDimension(this.panneau, "width") !== largeur) this.panneau.width = largeur;
+        if (!dispositionActive && lireDimension(this.panneau, "width") !== largeur) this.panneau.width = largeur;
         for (const {c, props} of this.references) {
             for (const [p, v] of Object.entries(props)) {
+                if (disposition?.gereDimension(c, p)) continue;
                 // Le centrage possède son top : mettre à jour sa référence, pas son résultat.
                 if (p === "top" && c.metadata?.centrageBoutonTopOriginalPx !== undefined) {
                     c.metadata.centrageBoutonTopOriginalPx = parseFloat(v) * facteur;
@@ -61,7 +92,7 @@ export class ServiceAgrandissementAccessGUI {
             }
         }
         let ratioVue = 1;
-        if (this.lignes?.length === 3 && this.lignes.every(d => !d.pixels && Number.isFinite(d.valeur))) {
+        if (!dispositionActive && this.lignes?.length === 3 && this.lignes.every(d => !d.pixels && Number.isFinite(d.valeur))) {
             const [a,b,c] = this.lignes.map(d => d.valeur);
             const total = a+b+c;
             if (total > 0 && b > 0 && a+c > 0) {
@@ -73,12 +104,14 @@ export class ServiceAgrandissementAccessGUI {
                 ratioVue = b / valeurs[1];
             }
         }
-        if (this.contenu && this.hauteurContenu) {
+        if (!dispositionActive && this.contenu && this.hauteurContenu) {
             const facteurHauteur = facteur * (this.hauteurContenu.endsWith("%") ? ratioVue : 1);
             const hauteur = facteur === 1 ? this.hauteurContenu : `${parseFloat(this.hauteurContenu)*facteurHauteur}${this.hauteurContenu.endsWith("%") ? "%" : "px"}`;
             this.contenu.metadata = { ...this.contenu.metadata, hauteurAgrandissementBase: hauteur };
             if (lireDimension(this.contenu, "height") !== hauteur) this.contenu.height = hauteur;
         }
+        // Calculer les positions dans la même étape que le facteur, avant le rendu.
+        disposition?.actualiser();
         this.texture.markAsDirty?.();
     }
     changer(facteur, animer = false, terminer = () => {}) {

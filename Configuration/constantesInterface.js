@@ -48,6 +48,7 @@ export const constantesInterface = Object.freeze({
         ratio: 0.020
     }),
 
+    transitionEspacementMs: 200,
     espacementSupplementaire: Object.freeze({ actif: true, ratio: 0.12 }),
     panneauAccessibilite: Object.freeze({
         agrandissement: Object.freeze({ dureeMs: 200, dureeLimiteMs: 150, amplitudeLimite: 0.06, largeurMaxRatio: 0.98 }),
@@ -62,7 +63,7 @@ export const constantesInterface = Object.freeze({
             survolClair: "#E6E6E6", survolSombre: "#303030",
             supplementBordure: 2, dureeMs: 150, echelleClic: 0.95
         }),
-        interrupteur: Object.freeze({ diametreRatio: 0.75, dureeMs: 150,
+        interrupteur: Object.freeze({ diametreRatio: 0.75, dureeMs: 200,
             largeurRatio: 2, hauteurRatio: 1, espacementRatio: 0.35,
             margeRatio: 0.08, margeMinPx: 2, decalageOptiqueYPx: -2 }),
         reinitialiser: Object.freeze({ fondClair: "#E6E6E6", survolClair: "#D9D9D9", fondSombre: "#333333", survolSombre: "#444444" })

@@ -1254,6 +1254,7 @@ async function main() {
         serviceLoupe3D
     });
     await brancherModele3D(controleurModele3D);
+    serviceHoverGUI.brancherInterface();
 
     const profilRestaure = controleurProfil.chargerProfilAuDemarrage();
     initialiserAccessibiliteApresProfil({

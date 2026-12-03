@@ -81,6 +81,7 @@ export class ControleurAccess {
         this.preparerTitreAccessibilite();
         this.preparerAgrandissement();
         this.preparerNouveauxControles();
+        this.agrandissement?.installerDisposition(() => this.positionnementEspacement);
         this.mettreAJourCase(this.etatApplication.accessibilite?.actif === true);
         this.installerSynchronisationCouleurDynamique();
         this.planifierAjustementTitreInitial();
@@ -122,6 +123,11 @@ export class ControleurAccess {
         this.plus = this.trouverEnfantParNom(this.panneau, "AcPlusBtn");
         this.valeurPourcentage = this.trouverEnfantParNom(this.panneau, "AcValTxt");
         for (const [bouton, direction] of [[this.moins,-1],[this.plus,1]]) {
+            if (bouton) {
+                // L’opacité représente la limite métier et non le survol natif.
+                bouton.pointerEnterAnimation = () => {};
+                bouton.pointerOutAnimation = () => {};
+            }
             bouton?.onPointerClickObservable?.add(() => {
                 const avant = this.etatApplication.interface.parametres.pourcentageTexte ?? 100;
                 const cible = prochainPourcentageTexte(avant,direction);
@@ -149,8 +155,12 @@ export class ControleurAccess {
             t.metadata = { ...t.metadata, texteDynamique: true, texteOriginal: libelle, responsiveTexteOriginal: libelle };
             if (t.text !== libelle) t.text = libelle;
         }
-        if (this.moins) this.moins.alpha = p === PALIERS_TEXTE[0] ? .45 : 1;
-        if (this.plus) this.plus.alpha = p === PALIERS_TEXTE.at(-1) ? .45 : 1;
+        for (const [bouton, limite] of [[this.moins, p === PALIERS_TEXTE[0]], [this.plus, p === PALIERS_TEXTE.at(-1)]]) {
+            if (!bouton) continue;
+            bouton.metadata = { ...bouton.metadata, limiteAgrandissement: limite };
+            bouton.alpha = limite ? .45 : 1;
+            // Garder les clics possibles pour le retour visuel aux limites.
+        }
         if (this.pourcentageAffiche === p) return;
         this.pourcentageAffiche = p;
         this.agrandissement.changer(p/100, animer, () => {
@@ -176,7 +186,7 @@ export class ControleurAccess {
         return { pourcentage: this.etatApplication.interface.parametres.pourcentageTexte,
             facteurGeometrie: this.agrandissement?.facteur, largeurReference: this.agrandissement?.largeur,
             largeur: this.panneau?.width, largeurPixels: this.panneau?.widthInPixels,
-            hauteurContenu: this.agrandissement?.contenu?.height, textes };
+            hauteurContenu: this.agrandissement?.contenu?.height, disposition: this.agrandissement?.disposition?.diagnostic, textes };
     }
 
     preparerNouveauxControles() {
@@ -249,7 +259,8 @@ export class ControleurAccess {
     synchroniserInterrupteur(animer = false) {
         this.interrupteurEspacement?.synchroniser(
             this.etatApplication.interface.parametres.espacementTexte === true,
-            this.obtenirThemeActif()?.boutonTexte ?? "#000000", animer);
+            this.obtenirThemeActif()?.boutonTexte ?? "#000000", animer,
+            this.obtenirThemeActif()?.boutonFond ?? "#FFFFFF");
     }
 
     actualiserFondReinitialiser() {

@@ -1,5 +1,5 @@
 /**
- * Effet de survol léger sur les menus déroulants.
+ * Effet de survol léger sur les boutons de l’interface.
  * Seul le fond est modulé ; les couleurs de texte et les bordures restent
  * sous la responsabilité du service de thème.
  */
@@ -29,17 +29,23 @@ function interpolerCouleurs(depart, arrivee, progression) {
         rouge: depart.rouge + (arrivee.rouge - depart.rouge) * progression,
         vert: depart.vert + (arrivee.vert - depart.vert) * progression,
         bleu: depart.bleu + (arrivee.bleu - depart.bleu) * progression,
-        alpha: depart.alpha
+        alpha: depart.alpha === null && arrivee.alpha === null ? null
+            : (depart.alpha ?? 255) + ((arrivee.alpha ?? 255) - (depart.alpha ?? 255)) * progression
     });
 }
 
 /** Préserve la teinte du thème et module légèrement sa luminosité. */
-function couleurDeSurvol(couleur, intensite) {
+function couleurDeSurvol(couleur, intensite, couleurBordure) {
     const original = decoderCouleurHex(couleur);
     if (!original) return null;
     const force = limiter(Number(intensite) || 0, 0, 1);
     const luminosite = (0.2126 * original.rouge) + (0.7152 * original.vert) + (0.0722 * original.bleu);
     const destination = luminosite < 128 ? 255 : 0;
+    if (original.alpha === 0) {
+        // Un fond transparent doit devenir légèrement visible au survol.
+        const encre = decoderCouleurHex(couleurBordure) ?? { rouge: destination, vert: destination, bleu: destination };
+        return couleurHex({ ...encre, alpha: 255 * force });
+    }
     return couleurHex({
         rouge: original.rouge + (destination - original.rouge) * force,
         vert: original.vert + (destination - original.vert) * force,
@@ -55,6 +61,10 @@ export class ServiceHoverGUI {
         this.controlesBranches = new Set();
         this.controlesSurvoles = new Map();
         this.animations = new Map();
+        this.derniersFonds = new WeakMap();
+        this.fondsRetour = new WeakMap();
+        this.observateurRendu = null;
+        this.derniereRecherche = -Infinity;
         this.positionPointeur = null;
         this.suiviPointeurBranche = false;
     }
@@ -89,7 +99,8 @@ export class ServiceHoverGUI {
 
     /** Compare les coordonnées DOM avec le rectangle calculé par Babylon GUI. */
     contientPointeur(bouton) {
-        if (!this.positionPointeur || !this.estVisibleDansHierarchie(bouton)) return false;
+        if (!this.estVisibleDansHierarchie(bouton)) return false;
+        if (!this.positionPointeur) return true;
         const texture = this.etatApplication?.gui?.advancedTexture;
         const canvas = texture?.getScene?.()?.getEngine?.()?.getRenderingCanvas?.();
         const mesure = bouton._currentMeasure;
@@ -107,7 +118,12 @@ export class ServiceHoverGUI {
 
     nettoyerSurvolsObsoletes() {
         for (const bouton of [...this.controlesSurvoles.keys()]) {
-            if (!this.contientPointeur(bouton)) this.quitter(bouton);
+            if (!this.estSurvolable(bouton) || !this.contientPointeur(bouton)) this.quitter(bouton);
+            else if (this.fondModifie(bouton)) {
+                this.annulerAnimation(bouton);
+                this.controlesSurvoles.delete(bouton);
+                this.survoler(bouton);
+            }
         }
     }
 
@@ -128,7 +144,7 @@ export class ServiceHoverGUI {
             if (!estDescendant(bouton)) continue;
             this.annulerAnimation(bouton);
             this.controlesSurvoles.delete(bouton);
-            bouton.background = fondAvantSurvol;
+            if (!this.fondModifie(bouton)) this.appliquerFond(bouton, fondAvantSurvol);
             bouton._markAsDirty?.();
         }
     }
@@ -140,6 +156,15 @@ export class ServiceHoverGUI {
         if (this.serviceStyleInterfaceGUI.estBoutonAvecCouleurPropre(bouton)) return;
         if (this.controlesBranches.has(bouton)) return;
         this.controlesBranches.add(bouton);
+        // Babylon modifie alpha par défaut à l’entrée/sortie : notre fond
+        // remplace cet effet, sans toucher à l’opacité métier.
+        bouton.pointerEnterAnimation = () => {};
+        bouton.pointerOutAnimation = () => {};
+        bouton.onDisposeObservable?.add?.(() => {
+            this.annulerAnimation(bouton);
+            this.controlesSurvoles.delete(bouton);
+            this.controlesBranches.delete(bouton);
+        });
         this.brancherSuiviPointeur();
         bouton.onPointerEnterObservable.add(() => this.survoler(bouton));
         bouton.onPointerOutObservable.add(() => this.quitter(bouton));
@@ -157,6 +182,47 @@ export class ServiceHoverGUI {
         }
     }
 
+    brancherInterface() {
+        if (!configurationHoverGUI.actif || !configurationHoverGUI.general) return;
+        const texture = this.etatApplication?.gui?.advancedTexture;
+        const parcourir = () => {
+            for (const controle of texture?.getDescendants?.() ?? []) this.brancherBouton(controle);
+        };
+        parcourir();
+        if (this.observateurRendu) return;
+        const scene = this.etatApplication?.scenes?.sceneGUI;
+        this.observateurRendu = scene?.onBeforeRenderObservable?.add?.(() => {
+            // Les listes peuvent créer de nouveaux boutons après l’initialisation.
+            const maintenant = globalThis.performance?.now?.() ?? Date.now();
+            if (maintenant - this.derniereRecherche >= 250) {
+                this.derniereRecherche = maintenant;
+                parcourir();
+            }
+            this.nettoyerSurvolsObsoletes();
+        });
+        scene?.onDisposeObservable?.add?.(() => {
+            scene.onBeforeRenderObservable?.remove?.(this.observateurRendu);
+            for (const bouton of this.animations.keys()) this.annulerAnimation(bouton);
+            this.controlesSurvoles.clear();
+            this.controlesBranches.clear();
+        });
+    }
+
+    estSurvolable(bouton) {
+        return this.estVisibleDansHierarchie(bouton) && bouton.isEnabled !== false
+            && bouton.isHitTestVisible !== false && bouton.metadata?.limiteAgrandissement !== true;
+    }
+
+    fondModifie(bouton) {
+        return this.derniersFonds.has(bouton) && bouton.background !== this.derniersFonds.get(bouton);
+    }
+
+    appliquerFond(bouton, fond) {
+        bouton.background = fond;
+        this.derniersFonds.set(bouton, bouton.background);
+        bouton._markAsDirty?.();
+    }
+
     annulerAnimation(bouton) {
         const animation = this.animations.get(bouton);
         if (animation !== undefined && typeof cancelAnimationFrame === "function") {
@@ -169,18 +235,22 @@ export class ServiceHoverGUI {
         this.annulerAnimation(bouton);
         const debut = decoderCouleurHex(bouton.background);
         const fin = decoderCouleurHex(couleurCible);
-        const duree = Math.max(0, Number(configurationHoverGUI.dropdowns.dureeTransitionMs) || 0);
+        const duree = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ? 0
+            : Math.max(0, Number(configurationHoverGUI.dropdowns.dureeTransitionMs) || 0);
+        this.derniersFonds.set(bouton, bouton.background);
         if (!debut || !fin || !duree || typeof requestAnimationFrame !== "function") {
-            bouton.background = couleurCible;
-            bouton._markAsDirty?.();
+            this.appliquerFond(bouton, couleurCible);
             return;
         }
         let instantDepart = null;
         const etape = (instant) => {
+            if (this.fondModifie(bouton)) {
+                this.animations.delete(bouton);
+                return;
+            }
             if (instantDepart === null) instantDepart = instant;
             const progression = limiter((instant - instantDepart) / duree, 0, 1);
-            bouton.background = progression >= 1 ? couleurCible : interpolerCouleurs(debut, fin, progression);
-            bouton._markAsDirty?.();
+            this.appliquerFond(bouton, progression >= 1 ? couleurCible : interpolerCouleurs(debut, fin, progression));
             if (progression < 1) {
                 this.animations.set(bouton, requestAnimationFrame(etape));
             } else {
@@ -191,10 +261,12 @@ export class ServiceHoverGUI {
     }
 
     survoler(bouton) {
-        if (!this.estVisibleDansHierarchie(bouton)) return;
+        if (!this.estSurvolable(bouton)) return;
         if (this.controlesSurvoles.has(bouton)) return;
-        const fond = bouton.background;
-        const variante = couleurDeSurvol(fond, configurationHoverGUI.dropdowns.intensite);
+        const fond = this.animations.has(bouton) && this.fondsRetour.has(bouton) && !this.fondModifie(bouton)
+            ? this.fondsRetour.get(bouton) : bouton.background;
+        this.fondsRetour.delete(bouton);
+        const variante = couleurDeSurvol(fond, configurationHoverGUI.dropdowns.intensite, bouton.color);
         if (!variante) return;
         this.controlesSurvoles.set(bouton, fond);
         this.changerFond(bouton, variante);
@@ -204,7 +276,11 @@ export class ServiceHoverGUI {
         if (!this.controlesSurvoles.has(bouton)) return;
         const fond = this.controlesSurvoles.get(bouton);
         this.controlesSurvoles.delete(bouton);
-        this.changerFond(bouton, fond);
+        this.annulerAnimation(bouton);
+        if (!this.fondModifie(bouton)) {
+            this.fondsRetour.set(bouton, fond);
+            this.changerFond(bouton, fond);
+        }
     }
 
     /** Le thème a déjà appliqué ses nouveaux fonds. Ne pas réutiliser l'ancien. */
@@ -212,13 +288,13 @@ export class ServiceHoverGUI {
         for (const bouton of [...this.controlesSurvoles.keys()]) {
             this.annulerAnimation(bouton);
             const fondDuTheme = bouton.background;
-            if (!this.contientPointeur(bouton)) {
+            if (!this.estSurvolable(bouton) || !this.contientPointeur(bouton)) {
                 // Le fond courant vient du thème, pas de l'ancien survol.
                 this.controlesSurvoles.delete(bouton);
                 continue;
             }
             this.controlesSurvoles.set(bouton, fondDuTheme);
-            const variante = couleurDeSurvol(fondDuTheme, configurationHoverGUI.dropdowns.intensite);
+            const variante = couleurDeSurvol(fondDuTheme, configurationHoverGUI.dropdowns.intensite, bouton.color);
             if (variante) this.changerFond(bouton, variante);
         }
     }

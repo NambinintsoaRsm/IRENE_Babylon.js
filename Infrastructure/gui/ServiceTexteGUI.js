@@ -132,6 +132,7 @@ export class ServiceTexteGUI {
             this.nettoyerTailleAccessibilite(etatApplication);
         }
 
+        this.preparerTransitionEspacement(etatApplication, parametres.espacementTexte === true);
         const dejaTraites = new Set();
 
         advancedTexture.getDescendants().forEach((controle) => {
@@ -167,6 +168,44 @@ export class ServiceTexteGUI {
         advancedTexture.markAsDirty();
         this.reappliquerAutoFitApresChangement(etatApplication);
         this.planifierCentrageOptiqueFleches(etatApplication);
+    }
+
+    preparerTransitionEspacement(etatApplication, actif) {
+        const cible = actif ? 1 : 0;
+        if (this.cibleEspacement === cible) return;
+        const depart = this.progressionEspacement ?? cible;
+        this.cibleEspacement = cible;
+        if (this.animationEspacement != null) cancelAnimationFrame(this.animationEspacement);
+        this.animationEspacement = null;
+        const duree = constantesInterface.transitionEspacementMs ?? 200;
+        if (depart === cible || duree <= 0 || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || typeof requestAnimationFrame !== "function") {
+            this.progressionEspacement = cible;
+            return;
+        }
+        this.progressionEspacement = depart;
+        const texture = etatApplication.gui.advancedTexture;
+        let debut;
+        const etape = instant => {
+            debut ??= instant;
+            const t = Math.min(1, (instant - debut) / duree);
+            this.progressionEspacement = depart + (cible - depart) * (1 - (1 - t) ** 3);
+            const textes = new Set();
+            for (const c of texture.getDescendants()) {
+                if (c instanceof BABYLON.GUI.TextBlock) textes.add(c);
+                if (c instanceof BABYLON.GUI.Button && c.textBlock) textes.add(c.textBlock);
+            }
+            for (const texte of textes) {
+                const meta = texte.metadata;
+                if (!Number.isFinite(meta?.ratioEspacementBase) || this.estTexteExcluTaille(texte)) continue;
+                configurerRenduEspacementGras(texte, meta.ratioEspacementBase + this.progressionEspacement * ratioEspacementGras(constantesInterface.espacementSupplementaire));
+                delete meta.signatureAutoFit;
+            }
+            this.centrageOptiqueBoutons.planifierCentrage();
+            texture.markAsDirty?.();
+            this.animationEspacement = t < 1 ? requestAnimationFrame(etape) : null;
+            if (t >= 1) this.reappliquerAutoFitApresChangement(etatApplication);
+        };
+        this.animationEspacement = requestAnimationFrame(etape);
     }
 
     installerCentrageOptiqueBoutons(etatApplication) {
@@ -553,8 +592,9 @@ export class ServiceTexteGUI {
         const configurationEspacement = grasActif
             ? constantesInterface.espacementGras
             : constantesInterface.espacementRegular;
-        const ratio = ratioEspacementGras(configurationEspacement)
-            + (espacementActif ? ratioEspacementGras(constantesInterface.espacementSupplementaire) : 0);
+        const ratioBase = ratioEspacementGras(configurationEspacement);
+        meta.ratioEspacementBase = ratioBase;
+        const ratio = ratioBase + (this.progressionEspacement ?? (espacementActif ? 1 : 0)) * ratioEspacementGras(constantesInterface.espacementSupplementaire);
         configurerRenduEspacementGras(textBlock, ratio);
 
         if (meta.contourGrasOriginal === undefined) {

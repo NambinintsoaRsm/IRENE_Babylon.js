@@ -690,6 +690,10 @@ export class ServiceTexteResponsiveGUI {
 
     doitAjuster(textBlock) {
         if (!textBlock || textBlock.isVisible === false) return false;
+        // Le panneau d'accessibilité adapte ses conteneurs, jamais la taille demandée.
+        for (let c = textBlock.parent; c; c = c.parent) {
+            if (c.name === "AccesRect") return false;
+        }
         if (textBlock.metadata?.nePasAutoFit === true) return false;
         if (!this.estControleMesurable(textBlock)) return false;
 
