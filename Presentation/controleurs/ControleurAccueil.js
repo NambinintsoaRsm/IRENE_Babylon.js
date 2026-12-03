@@ -97,7 +97,8 @@ export class ControleurAccueil {
         const cible = this.ancetreBouton(this.conteneurIconeAccessibilite) ?? this.conteneurIconeAccessibilite;
         this.serviceTexteAvecIcone = new ServiceTexteAvecIconeGUI({ texture: this.advancedTexture,
             panneau: this.panneauAccueil, texte: description, icone: cible,
-            ouvrirAccessibilite: this.ouvrirAccessibilite });
+            ouvrirAccessibilite: this.ouvrirAccessibilite,
+            autoriserDebordementGlyphes: this.configuration.autoriserDebordementGlyphes === true });
         if (!this.serviceTexteAvecIcone.installer()) console.warn("[Accueil] Texte avec icône non installé", this.serviceTexteAvecIcone.etat());
         this.etatApplication.services?.texteResponsive?.planifierAjustement?.(80);
         this.nePlusAfficher = !ControleurAccueil.doitAfficherAuDemarrage(this.configuration);

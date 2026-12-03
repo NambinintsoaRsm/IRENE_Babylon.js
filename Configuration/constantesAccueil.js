@@ -5,5 +5,7 @@ export const constantesAccueil = Object.freeze({
     couleurBloqueur: "#0000002E",
     tailleIconePrincipale: "68%",
     tailleIconeFermeture: "58%",
-    tailleIconeCoche: "72%"
+    tailleIconeCoche: "72%",
+    // Autorise seulement le message avec pictogramme à dépasser sa zone locale.
+    autoriserDebordementGlyphes: true
 });

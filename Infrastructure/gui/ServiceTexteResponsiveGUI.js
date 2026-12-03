@@ -766,6 +766,7 @@ export class ServiceTexteResponsiveGUI {
         const poids = textBlock.fontWeight || "400";
 
         textBlock.metadata = textBlock.metadata || {};
+        const clipContentFinal = textBlock.metadata.autoriserDebordementGlyphes !== true;
         const signature = [
             source,
             Math.round(largeurDisponible),
@@ -777,12 +778,14 @@ export class ServiceTexteResponsiveGUI {
             String(poids),
             // L’espacement participe au rendu et à la signature de calcul.
             String(ratioEspacement),
-            JSON.stringify(this.regleIconeMesure)
+            JSON.stringify(this.regleIconeMesure),
+            clipContentFinal
         ].join("|");
 
         if (textBlock.metadata.signatureAutoFit === signature
             && textBlock.text === textBlock.metadata.dernierTexteAutoFit
-            && String(textBlock.fontSize) === String(textBlock.metadata.dernierFontSizeAutoFit)) {
+            && String(textBlock.fontSize) === String(textBlock.metadata.dernierFontSizeAutoFit)
+            && textBlock.clipContent === clipContentFinal) {
             return false;
         }
 
@@ -833,7 +836,7 @@ export class ServiceTexteResponsiveGUI {
             || String(textBlock.fontSize) !== fontSizeFinal
             || textBlock.textWrapping !== textWrappingFinal
             || textBlock.resizeToFit !== false
-            || textBlock.clipContent !== true;
+            || textBlock.clipContent !== clipContentFinal;
 
         textBlock.metadata.signatureAutoFit = signature;
         textBlock.metadata.dernierTexteAutoFit = texteFinal;
@@ -847,7 +850,7 @@ export class ServiceTexteResponsiveGUI {
         textBlock.fontSize = fontSizeFinal;
         textBlock.textWrapping = textWrappingFinal;
         textBlock.resizeToFit = false;
-        textBlock.clipContent = true;
+        textBlock.clipContent = clipContentFinal;
         // L’espacement est géré par ServiceTexteGUI : ne pas l’annuler ici.
         textBlock.lineSpacing = lineSpacingFinal;
         textBlock._markAsDirty?.();

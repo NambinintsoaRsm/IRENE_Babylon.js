@@ -32,12 +32,14 @@ export function disposerLignesAvecIcone({ texte, largeur, mesurer, reservation, 
 
 /** Adaptateur de mise en page d'un TextBlock et d'un contrôle GUI cliquable. */
 export class ServiceTexteAvecIconeGUI {
-    constructor({ texture, panneau, texte, icone, ouvrirAccessibilite, regle = {} }) {
+    constructor({ texture, panneau, texte, icone, ouvrirAccessibilite, regle = {}, autoriserDebordementGlyphes = false }) {
         this.texture = texture;
         this.panneau = panneau;
         this.texte = texte;
         this.icone = icone;
         this.ouvrirAccessibilite = ouvrirAccessibilite;
+        this.autoriserDebordementGlyphes = autoriserDebordementGlyphes === true;
+        this.decoupageOriginal = null;
         this.regle = { mot: "avec", tailleRatio: 1.05, espacementRatio: 0.25, ...regle };
         this.diagnostic = { actif: false, raison: "non installé" };
     }
@@ -55,6 +57,7 @@ export class ServiceTexteAvecIconeGUI {
         t.metadata = { ...t.metadata, texteOriginal: phrase, responsiveTexteOriginal: phrase,
             iconeEnLigne: this.regle, lignesMaxAutoFit: 3, conserverRetoursLigneAutoFit: false,
             espacesCompactsAutoFit: false, nePasAutoFit: false };
+        this.preparerDebordementGlyphes();
         delete t.metadata.signatureAutoFit;
         t.text = phrase;
         t.textWrapping = BABYLON.GUI.TextWrapping.WordWrap;
@@ -103,6 +106,39 @@ export class ServiceTexteAvecIconeGUI {
         return true;
     }
 
+    preparerDebordementGlyphes() {
+        if (!this.autoriserDebordementGlyphes || this.decoupageOriginal) return;
+        const t = this.texte, parent = t.parent, panneau = this.panneau;
+        // Ne jamais relâcher le découpage du panneau extérieur ou de la racine.
+        if (!parent || parent === panneau) return;
+        let ancetre = parent.parent;
+        while (ancetre && ancetre !== panneau) ancetre = ancetre.parent;
+        if (ancetre !== panneau) return;
+        this.decoupageOriginal = {
+            parent, texte: t.clipContent, enfants: parent.clipChildren,
+            contenu: parent.clipContent, metadata: t.metadata.autoriserDebordementGlyphes
+        };
+        t.metadata.autoriserDebordementGlyphes = true;
+        t.clipContent = false;
+        parent.clipChildren = false;
+        parent.clipContent = false;
+    }
+
+    restaurerDecoupageGlyphes() {
+        const original = this.decoupageOriginal;
+        if (!original) return;
+        const t = this.texte;
+        t.clipContent = original.texte;
+        original.parent.clipChildren = original.enfants;
+        original.parent.clipContent = original.contenu;
+        if (original.metadata === undefined) delete t.metadata.autoriserDebordementGlyphes;
+        else t.metadata.autoriserDebordementGlyphes = original.metadata;
+        delete t.metadata.signatureAutoFit;
+        this.decoupageOriginal = null;
+        t._markAsDirty?.();
+        this.texture?.markAsDirty?.();
+    }
+
     positionner() {
         const t = this.texte, i = this.icone, p = this.panneau;
         const m = t._currentMeasure, parent = p._measureForChildren ?? p._currentMeasure;
@@ -144,6 +180,7 @@ export class ServiceTexteAvecIconeGUI {
     etat() { return { ...this.diagnostic }; }
 
     detruire() {
+        this.restaurerDecoupageGlyphes();
         if (this.jeton) this.texte.onLinesReadyObservable.remove(this.jeton);
         if (this.clic) this.icone.onPointerClickObservable?.remove?.(this.clic);
         if (this.ancienneDecoupe) this.texte._breakLines = this.ancienneDecoupe;
