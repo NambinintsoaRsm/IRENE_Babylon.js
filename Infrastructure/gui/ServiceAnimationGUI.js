@@ -102,13 +102,13 @@ export class ServiceAnimationGUI {
         flecheRect.zIndex = (menuRect.zIndex ?? 20) - 1;
         const appliquer = valeur => {
             if (jeton !== this._jetonAnimationMenu) return;
-            menuRect.left = `${valeur}%`;
+            menuRect.left = `${valeur * this.obtenirLargeurMenu(etatApplication, menuRect)}%`;
             this.synchroniserJonctionMenu(etatApplication, menuRect, flecheRect);
         };
         if (animer) {
-            this.animerNombre({ depart: lireNombreDepuisValeurCss(menuRect.left), arrivee: gaucheMenu,
+            this.animerNombre({ depart: lireNombreDepuisValeurCss(menuRect.left) / largeurMenu, arrivee: gaucheMenu / largeurMenu,
                 duree: this.obtenirDureeMenu(etatApplication), appliquer });
-        } else appliquer(gaucheMenu);
+        } else appliquer(gaucheMenu / largeurMenu);
 
         this.mettreAJourFlecheMenu({ flecheText, positionMenu, menuOuvert });
         this.retournerOngletPliageSelonPosition({ flecheRect, positionMenu });
@@ -135,9 +135,24 @@ export class ServiceAnimationGUI {
     }
 
     obtenirLargeurMenu(etatApplication, menuRect) {
+        const courante = String(menuRect?.width ?? "");
+        if (courante.endsWith("%") && parseFloat(courante) > 0) return parseFloat(courante);
         const memorisee = etatApplication?.gui?.dimensionsInitiales?.menu?.largeurValeur;
         if (Number.isFinite(memorisee) && memorisee > 0) return memorisee;
         return lireNombreDepuisValeurCss(menuRect?.width, 20);
+    }
+
+    /** Conserver la progression du repli lors d'un changement de largeur. */
+    appliquerLargeurMenu(menuRect, flecheRect, largeur) {
+        if (!menuRect || !Number.isFinite(largeur) || largeur <= 0) return;
+        const ancienne = this.obtenirLargeurMenu(this.etatApplication, menuRect);
+        const position = lireNombreDepuisValeurCss(menuRect.left, 0);
+        const valeur = `${Number(largeur.toFixed(6))}%`;
+        if (menuRect.width === valeur) return;
+        menuRect.width = valeur;
+        if (ancienne > 0) menuRect.left = `${position / ancienne * largeur}%`;
+        this.synchroniserJonctionMenu(this.etatApplication, menuRect, flecheRect);
+        this.etatApplication.gui?.advancedTexture?.markAsDirty?.();
     }
 
     mettreAJourFlecheMenu({ flecheText, positionMenu, menuOuvert }) {

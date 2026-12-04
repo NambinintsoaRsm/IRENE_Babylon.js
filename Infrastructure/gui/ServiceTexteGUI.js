@@ -177,6 +177,7 @@ export class ServiceTexteGUI {
             return;
         }
 
+        etatApplication.services?.dispositionMainMenu?.actualiser(parametres);
         advancedTexture.markAsDirty();
         this.reappliquerAutoFitApresChangement(etatApplication);
         this.planifierCentrageOptiqueFleches(etatApplication);
@@ -728,6 +729,7 @@ export class ServiceTexteGUI {
             }
         });
 
+        etatApplication.services?.dispositionMainMenu?.actualiser(etatApplication.interface.parametres);
         advancedTexture.markAsDirty();
         this.reappliquerAutoFitApresChangement(etatApplication);
         this.planifierCentrageOptiqueFleches(etatApplication);
