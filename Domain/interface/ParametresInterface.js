@@ -12,13 +12,20 @@ import { estPositionMenuValide } from "./PositionMenu.js";
 import { estThemeInterfaceValide } from "./ThemeInterface.js";
 import { estNiveauPoliceValide, NIVEAU_POLICE_MIN, NIVEAU_POLICE_MAX } from "./NiveauPolice.js";
 
+// Préférences réinitialisables depuis le panneau d’accessibilité.
+export const TYPOGRAPHIE_PAR_DEFAUT = Object.freeze({
+    police: "Arial",
+    pourcentageTexte: 100,
+    espacementTexte: false
+});
+
 export class ParametresInterface {
     constructor({
-        police = "Luciole",
+        police = TYPOGRAPHIE_PAR_DEFAUT.police,
         taillePolice = 1,
-        pourcentageTexte = 100,
+        pourcentageTexte = TYPOGRAPHIE_PAR_DEFAUT.pourcentageTexte,
         gras = false,
-        espacementTexte = false,
+        espacementTexte = TYPOGRAPHIE_PAR_DEFAUT.espacementTexte,
         theme = "blanc",
         positionMenu = "droite",
         tailleBorduresMenu = 1,

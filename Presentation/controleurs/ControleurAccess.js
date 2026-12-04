@@ -24,9 +24,10 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, changerPourcentageTexteUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserTypographieUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.changerPourcentageTexteUC = changerPourcentageTexteUC;
+        this.reinitialiserTypographieUC = reinitialiserTypographieUC;
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
         this.changerPoliceUC = changerPoliceUC;
@@ -136,8 +137,31 @@ export class ControleurAccess {
             });
         }
         const reset = this.trouverEnfantParNom(this.panneau, "AccesReintBtn");
-        reset?.onPointerClickObservable?.add(() => this.reglerPourcentage(100,true));
+        reset?.onPointerClickObservable?.add(() => this.reinitialiserTypographie());
         this.pourcentageAffiche = 100;
+    }
+
+    reinitialiserTypographie() {
+        // Invalider un choix de police dont le chargement est encore en cours,
+        // même si la police métier était déjà Arial avant le clic.
+        ++this.numeroChoixPolice;
+        const avant = this.etatApplication.interface.parametres;
+        const p = this.reinitialiserTypographieUC.executer();
+        const serviceTexte = this.etatApplication.services?.texteGUI;
+        const zoomEnCours = this.agrandissement && (
+            this.pourcentageAffiche !== p.pourcentageTexte || this.agrandissement.animation != null
+        );
+        // Conserver le moment historique d'application de la taille : fin du
+        // zoom du panneau. Police et espacement peuvent déjà se mettre à jour.
+        if (zoomEnCours) serviceTexte?.figerPourcentageVisuel?.(avant.pourcentageTexte);
+        else serviceTexte?.libererPourcentageVisuel?.();
+
+        this.synchroniserAncienMenuPolice?.();
+        this.synchroniserChoixPolice(true);
+        this.synchroniserInterrupteur(true);
+        this.forcerRafraichissementTexteApresToggle();
+        this.synchroniserPourcentage(true);
+        return p;
     }
 
     reglerPourcentage(pourcentage, animer = false) {
@@ -164,6 +188,7 @@ export class ControleurAccess {
         if (this.pourcentageAffiche === p) return;
         this.pourcentageAffiche = p;
         this.agrandissement.changer(p/100, animer, () => {
+            this.etatApplication.services?.texteGUI?.libererPourcentageVisuel?.();
             this.forcerRafraichissementTexteApresToggle();
             this.positionnementEspacement?.invaliderMesures?.();
             this.planifierAjustementTitreInitial();

@@ -9,12 +9,13 @@
  * Les couleurs utilisent le format Babylon #RRGGBBAA. Pour ajouter un thème,
  * compléter ThemeInterface puis ajouter sa palette dans `themes`.
  */
+import { TYPOGRAPHIE_PAR_DEFAUT } from "../Domain/interface/ParametresInterface.js";
 import { ThemeInterface } from "../Domain/interface/ThemeInterface.js";
 import { PositionMenu } from "../Domain/interface/PositionMenu.js";
 
 export const constantesInterface = Object.freeze({
     /** Valeurs chargées lorsqu'aucun profil utilisateur n'est disponible. */
-    policeDefaut: "Arial",
+    policeDefaut: TYPOGRAPHIE_PAR_DEFAUT.police,
     taillePoliceDefaut: 1,
     grasDefaut: false,
 

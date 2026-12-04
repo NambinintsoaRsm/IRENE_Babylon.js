@@ -29,7 +29,12 @@ export class ServiceSelectionPoliceGUI {
         const change = this.police !== police || this.theme !== theme || this.niveau !== niveau;
         this.police = police; this.theme = theme; this.niveau = niveau;
         if (!change && !forcer) return;
-        for (const item of this.options.values()) this.actualiser(item, animer && change);
+        for (const item of this.options.values()) {
+            // Un rafraîchissement du même état (fin de zoom, thème) ne doit
+            // pas interrompre la transition de sélection déjà lancée.
+            if (!change && item.animation != null) continue;
+            this.actualiser(item, animer && change);
+        }
     }
     actualiser(item, animer) {
         if (!this.theme) return;

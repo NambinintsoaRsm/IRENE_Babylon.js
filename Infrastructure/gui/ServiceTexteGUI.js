@@ -122,11 +122,23 @@ export class ServiceTexteGUI {
         this.nomsTextesMultilignes = new Set();
     }
 
+    /** Découpler temporairement la cible métier de la taille déjà rendue. */
+    figerPourcentageVisuel(pourcentageSecours = 100) {
+        this.pourcentageVisuelFige = this.dernierPourcentageApplique ?? pourcentageSecours;
+    }
+
+    libererPourcentageVisuel() {
+        this.pourcentageVisuelFige = undefined;
+    }
+
     appliquerParametresTexte(etatApplication) {
         const advancedTexture = etatApplication?.gui?.advancedTexture;
-        const parametres = etatApplication?.interface?.parametres;
+        const parametresMetier = etatApplication?.interface?.parametres;
 
-        if (!advancedTexture || !parametres) return;
+        if (!advancedTexture || !parametresMetier) return;
+        const parametres = this.pourcentageVisuelFige == null ? parametresMetier
+            : { ...parametresMetier, pourcentageTexte: this.pourcentageVisuelFige };
+        this.dernierPourcentageApplique = parametres.pourcentageTexte ?? 100;
 
         if (etatApplication?.accessibilite?.actif !== true) {
             this.nettoyerTailleAccessibilite(etatApplication);
@@ -283,10 +295,8 @@ export class ServiceTexteGUI {
             ? (textBlock.metadata.fontSizeModeleBase ?? textBlock.metadata.fontSizeOriginal)
             : textBlock.metadata.fontSizeOriginal;
         const tailleCalculee = this.calculerFontSizeAvecVariation(tailleSource, niveau, textBlock);
-        // Phase locale : le nouveau pourcentage ne modifie que le panneau d'accessibilité.
-        let ancetre = textBlock.parent;
-        while (ancetre && ancetre.name !== "AccesRect") ancetre = ancetre.parent;
-        const facteurPanneau = ancetre ? (parametres.pourcentageTexte ?? 100) / 100 : 1;
+        // Phase 3.1 : partager le pourcentage existant, sans modifier les conteneurs.
+        const facteurPanneau = this.facteurAgrandissementTexte(textBlock, parametres);
         textBlock.metadata.facteurAgrandissementPanneau = facteurPanneau;
         // Multiplier la valeur de référence, pas le getter Babylon déjà adaptatif.
         textBlock.fontSize = facteurPanneau !== 1 && String(tailleCalculee).endsWith("px")
@@ -338,6 +348,18 @@ export class ServiceTexteGUI {
         }
 
         textBlock._markAsDirty();
+    }
+
+    /** Périmètre GUI actuel, indépendant de la visibilité des panneaux. */
+    facteurAgrandissementTexte(textBlock, parametres) {
+        let dansPerimetre = false;
+        for (let c = textBlock.parent; c; c = c.parent) {
+            if (c.name === "MainMenuRectBack") return 1;
+            if (["AccesRect", "MainMenuRect", "BienvRect"].includes(c.name)) {
+                dansPerimetre = true;
+            }
+        }
+        return dansPerimetre ? (parametres.pourcentageTexte ?? 100) / 100 : 1;
     }
 
     estTexteMultiligne(textBlock) {

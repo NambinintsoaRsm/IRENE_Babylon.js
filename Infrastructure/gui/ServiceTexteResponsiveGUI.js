@@ -694,6 +694,9 @@ export class ServiceTexteResponsiveGUI {
         for (let c = textBlock.parent; c; c = c.parent) {
             if (c.name === "AccesRect") return false;
         }
+        // Au-delà de 100 %, conserver la taille demandée des textes agrandis.
+        // À 100 %, restaurer le comportement AutoFit historique des autres menus.
+        if (textBlock.metadata?.facteurAgrandissementPanneau > 1) return false;
         if (textBlock.metadata?.nePasAutoFit === true) return false;
         if (!this.estControleMesurable(textBlock)) return false;
 
