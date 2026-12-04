@@ -477,8 +477,23 @@ export class ServiceAnimationGUI {
      * la hauteur du navigateur ou le niveau de zoom.
      */
     ajusterDispositionMenuPrincipal() {
-        const pile = this.obtenirControle("MainStaPan");
-        const boutonFermer = this.obtenirControle("FermBtn");
+        const disposition = this.etatApplication?.services?.dispositionMainMenu;
+        // Le service spécialisé possède la géométrie de MainStaPan dès le
+        // chargement du JSON, y compris au démarrage et à 100 %.
+        // L'ancien calcul ne doit plus écraser sa position de référence.
+        if (disposition?.basePile && disposition.pile && disposition.quitter) {
+            if (disposition.parametres && (disposition.geometrieSupplementaireActive || !disposition.diagnostic?.pictogrammes?.defaut)) {
+                disposition.planifierResize();
+            } else {
+                disposition.restaurerDispositionPileReference();
+            }
+            this.ajusterLargeurPanneauReglages();
+            this.restaurerPositionBoutonReinitialiserReglages();
+            this.rafraichirHauteursDynamiques({ animer: false });
+            return;
+        }
+        const pile = disposition?.pile ?? this.obtenirControle("MainStaPan");
+        const boutonFermer = disposition?.quitter ?? this.obtenirControle("FermBtn");
         if (!pile || !boutonFermer) return;
 
         // On laisse une vraie respiration visuelle sous le bouton X.

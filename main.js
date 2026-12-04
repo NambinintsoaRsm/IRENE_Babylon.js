@@ -968,7 +968,7 @@ async function main() {
      await chargeurInterfaceGUI.chargerDepuisJson(etatApplication.gui.advancedTexture, chemins.gui.principale);
 
     etatApplication.gui.controles = recupererTousLesControles(etatApplication.gui.advancedTexture);
-    etatApplication.services.dispositionMainMenu = new ServiceDispositionMainMenuGUI({ etatApplication, serviceAnimationGUI });
+    etatApplication.services.dispositionMainMenu = new ServiceDispositionMainMenuGUI({ etatApplication, serviceAnimationGUI, serviceStyleInterfaceGUI });
     serviceTexteResponsiveGUI.installer({
         etatApplication,
         advancedTexture: etatApplication.gui.advancedTexture
