@@ -47,6 +47,7 @@ import { ServiceAnimationGUI } from "./Infrastructure/gui/ServiceAnimationGUI.js
 import { ServiceStyleInterfaceGUI } from "./Infrastructure/gui/ServiceStyleInterfaceGUI.js";
 import { ServiceHoverGUI } from "./Infrastructure/gui/ServiceHoverGUI.js";
 import { ServiceDispositionMainMenuGUI } from "./Infrastructure/gui/ServiceDispositionMainMenuGUI.js";
+import { ServiceDispositionBienvenueGUI } from "./Infrastructure/gui/ServiceDispositionBienvenueGUI.js";
 import { ServiceTexteGUI } from "./Infrastructure/gui/ServiceTexteGUI.js";
 import { ServiceTexteResponsiveGUI } from "./Infrastructure/gui/ServiceTexteResponsiveGUI.js";
 import { ServiceBlocagePointeurGUI } from "./Infrastructure/gui/ServiceBlocagePointeurGUI.js";
@@ -969,6 +970,7 @@ async function main() {
 
     etatApplication.gui.controles = recupererTousLesControles(etatApplication.gui.advancedTexture);
     etatApplication.services.dispositionMainMenu = new ServiceDispositionMainMenuGUI({ etatApplication, serviceAnimationGUI, serviceStyleInterfaceGUI });
+    etatApplication.services.dispositionBienvenue = new ServiceDispositionBienvenueGUI({ etatApplication, serviceStyleInterfaceGUI });
     serviceTexteResponsiveGUI.installer({
         etatApplication,
         advancedTexture: etatApplication.gui.advancedTexture

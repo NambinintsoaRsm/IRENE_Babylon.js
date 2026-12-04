@@ -178,6 +178,7 @@ export class ServiceTexteGUI {
         }
 
         etatApplication.services?.dispositionMainMenu?.actualiser(parametres);
+        etatApplication.services?.dispositionBienvenue?.actualiser(parametres);
         advancedTexture.markAsDirty();
         this.reappliquerAutoFitApresChangement(etatApplication);
         this.planifierCentrageOptiqueFleches(etatApplication);
@@ -216,7 +217,11 @@ export class ServiceTexteGUI {
             this.centrageOptiqueBoutons.planifierCentrage();
             texture.markAsDirty?.();
             this.animationEspacement = t < 1 ? requestAnimationFrame(etape) : null;
-            if (t >= 1) this.reappliquerAutoFitApresChangement(etatApplication);
+            if (t >= 1) {
+                const parametres=etatApplication.interface?.parametres;
+                if(parametres) etatApplication.services?.dispositionBienvenue?.actualiser(this.pourcentageVisuelFige == null ? parametres : {...parametres,pourcentageTexte:this.pourcentageVisuelFige});
+                this.reappliquerAutoFitApresChangement(etatApplication);
+            }
         };
         this.animationEspacement = requestAnimationFrame(etape);
     }
@@ -730,6 +735,7 @@ export class ServiceTexteGUI {
         });
 
         etatApplication.services?.dispositionMainMenu?.actualiser(etatApplication.interface.parametres);
+        etatApplication.services?.dispositionBienvenue?.actualiser(etatApplication.interface.parametres);
         advancedTexture.markAsDirty();
         this.reappliquerAutoFitApresChangement(etatApplication);
         this.planifierCentrageOptiqueFleches(etatApplication);

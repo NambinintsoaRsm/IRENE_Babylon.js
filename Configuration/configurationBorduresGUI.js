@@ -7,9 +7,9 @@ export const configurationBorduresGUI = Object.freeze({
     // Base visuelle au niveau 1 ; les autres contrôles gardent leur base JSON
     // (au moins 1 pour les contrôles déjà soumis au réglage global).
     bases: Object.freeze({
-        MainMenuRect: 3,
-        BienvRect: 3,
-        FlecheMenuRect: 3,
+        MainMenuRect: 4,
+        BienvRect: 4,
+        FlecheMenuRect: 4,
         BienvFermBtn: 4,
         FermEspBtn: 4,
         AccesFermBtn: 4,
