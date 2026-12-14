@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes">
+    <list default="true" id="3d77c1cc-d599-4334-8e2c-72fdce3c595d" name="Changes" comment="test : test des polices en msdf">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Configuration/constantesInterface.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/constantesInterface.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Configuration/configurationBorduresGUI.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Domain/interface/ParametresInterface.js" beforeDir="false" afterPath="$PROJECT_DIR$/Domain/interface/ParametresInterface.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Infrastructure/gui/ServiceDispositionAccessGUI.js" beforeDir="false" afterPath="$PROJECT_DIR$/Infrastructure/gui/ServiceDispositionAccessGUI.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" beforeDir="false" afterPath="$PROJECT_DIR$/Presentation/controleurs/ControleurAccess.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/UseCases/interfaceUseCases/ReinitialiserTypographieUC.js" beforeDir="false" afterPath="$PROJECT_DIR$/UseCases/interfaceUseCases/ReinitialiserTypographieUC.js" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/assets/gui/guiTexture.json" beforeDir="false" afterPath="$PROJECT_DIR$/assets/gui/guiTexture.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.js" beforeDir="false" afterPath="$PROJECT_DIR$/main.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -22,7 +26,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="version-fluide-refonte" />
+        <entry key="$PROJECT_DIR$" value="v-flui-ref-inte-ac-application-test-police" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -71,27 +75,27 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Node.js.ParametresCamera.js.executor&quot;: &quot;Run&quot;,
-    &quot;Node.js.ServiceCameraBabylon.js.executor&quot;: &quot;Run&quot;,
-    &quot;Node.js.ServiceLoupe3D.js.executor&quot;: &quot;Run&quot;,
-    &quot;Node.js.ServiceLumiereBabylon.js.executor&quot;: &quot;Run&quot;,
-    &quot;Node.js.constantesContours.js.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;version-fluide-refonte-integration-access&quot;,
-    &quot;javascript.preferred.runtime.type.id&quot;: &quot;node&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Node.js.ParametresCamera.js.executor": "Run",
+    "Node.js.ServiceCameraBabylon.js.executor": "Run",
+    "Node.js.ServiceLoupe3D.js.executor": "Run",
+    "Node.js.ServiceLumiereBabylon.js.executor": "Run",
+    "Node.js.constantesContours.js.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "v-flui-ref-inte-ac-application-size-textes",
+    "javascript.preferred.runtime.type.id": "node",
+    "last_opened_file_path": "/home/rasoamanana-nambinintsoa-saotra/WebstormProjects/ANNA_Babylon",
+    "nodejs_package_manager_path": "npm",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$" />
@@ -146,63 +150,8 @@
       <workItem from="1790698207674" duration="1256000" />
       <workItem from="1793889546468" duration="920000" />
       <workItem from="1794780287113" duration="25800000" />
-      <workItem from="1796225682743" duration="3734000" />
-    </task>
-    <task id="LOCAL-00001" summary="animIntUseCases interfaceUseCases apparenceUseCases">
-      <option name="closed" value="true" />
-      <created>1780992796753</created>
-      <option name="number" value="00001" />
-      <option name="presentableId" value="LOCAL-00001" />
-      <option name="project" value="LOCAL" />
-      <updated>1780992796754</updated>
-    </task>
-    <task id="LOCAL-00002" summary="Infrastructure et changement mineur">
-      <option name="closed" value="true" />
-      <created>1781012627581</created>
-      <option name="number" value="00002" />
-      <option name="presentableId" value="LOCAL-00002" />
-      <option name="project" value="LOCAL" />
-      <updated>1781012627581</updated>
-    </task>
-    <task id="LOCAL-00003" summary="assets">
-      <option name="closed" value="true" />
-      <created>1781013613556</created>
-      <option name="number" value="00003" />
-      <option name="presentableId" value="LOCAL-00003" />
-      <option name="project" value="LOCAL" />
-      <updated>1781013613556</updated>
-    </task>
-    <task id="LOCAL-00004" summary="assets gui">
-      <option name="closed" value="true" />
-      <created>1781014415713</created>
-      <option name="number" value="00004" />
-      <option name="presentableId" value="LOCAL-00004" />
-      <option name="project" value="LOCAL" />
-      <updated>1781014415713</updated>
-    </task>
-    <task id="LOCAL-00005" summary="11 juin">
-      <option name="closed" value="true" />
-      <created>1781162481227</created>
-      <option name="number" value="00005" />
-      <option name="presentableId" value="LOCAL-00005" />
-      <option name="project" value="LOCAL" />
-      <updated>1781162481227</updated>
-    </task>
-    <task id="LOCAL-00006" summary="11 juin dernier vers">
-      <option name="closed" value="true" />
-      <created>1781187524226</created>
-      <option name="number" value="00006" />
-      <option name="presentableId" value="LOCAL-00006" />
-      <option name="project" value="LOCAL" />
-      <updated>1781187524226</updated>
-    </task>
-    <task id="LOCAL-00007" summary="version de test 15 juin 10:25">
-      <option name="closed" value="true" />
-      <created>1781512016340</created>
-      <option name="number" value="00007" />
-      <option name="presentableId" value="LOCAL-00007" />
-      <option name="project" value="LOCAL" />
-      <updated>1781512016340</updated>
+      <workItem from="1796225682743" duration="20671000" />
+      <workItem from="1797236509061" duration="3405000" />
     </task>
     <task id="LOCAL-00008" summary="correction épaisseur des contours">
       <option name="closed" value="true" />
@@ -492,7 +441,111 @@
       <option name="project" value="LOCAL" />
       <updated>1796286403484</updated>
     </task>
-    <option name="localTasksCounter" value="44" />
+    <task id="LOCAL-00044" summary="feat(gui) : adapter automatiquement la position de l'interrepteur d'espacement de texte en focntion du texte">
+      <option name="closed" value="true" />
+      <created>1796289850559</created>
+      <option name="number" value="00044" />
+      <option name="presentableId" value="LOCAL-00044" />
+      <option name="project" value="LOCAL" />
+      <updated>1796289850559</updated>
+    </task>
+    <task id="LOCAL-00045" summary="fix(gui) : correction du texte tronquer en luciole sur le panneau de bienvenu">
+      <option name="closed" value="true" />
+      <created>1796292474885</created>
+      <option name="number" value="00045" />
+      <option name="presentableId" value="LOCAL-00045" />
+      <option name="project" value="LOCAL" />
+      <updated>1796292474885</updated>
+    </task>
+    <task id="LOCAL-00046" summary="fix(gui) : correction du panneau d'accessibilté qui ne se fermait pas clic sur le bouton de replie">
+      <option name="closed" value="true" />
+      <created>1796292714382</created>
+      <option name="number" value="00046" />
+      <option name="presentableId" value="LOCAL-00046" />
+      <option name="project" value="LOCAL" />
+      <updated>1796292714382</updated>
+    </task>
+    <task id="LOCAL-00047" summary="fix(gui) : centrage des textes de boutons en se basant sur la première lettre du texte">
+      <option name="closed" value="true" />
+      <created>1796303476457</created>
+      <option name="number" value="00047" />
+      <option name="presentableId" value="LOCAL-00047" />
+      <option name="project" value="LOCAL" />
+      <updated>1796303476458</updated>
+    </task>
+    <task id="LOCAL-00048" summary="feat(gui) : adaptation dynamique du panel d'accessibilité et augmentation de la taille de police">
+      <option name="closed" value="true" />
+      <created>1796304858158</created>
+      <option name="number" value="00048" />
+      <option name="presentableId" value="LOCAL-00048" />
+      <option name="project" value="LOCAL" />
+      <updated>1796304858158</updated>
+    </task>
+    <task id="LOCAL-00049" summary="feat(gui) : adaptation dynamique du panel d'accessibilité et augmentation de la taille de police ( ajout fichier non versionné)">
+      <option name="closed" value="true" />
+      <created>1796304886088</created>
+      <option name="number" value="00049" />
+      <option name="presentableId" value="LOCAL-00049" />
+      <option name="project" value="LOCAL" />
+      <updated>1796304886088</updated>
+    </task>
+    <task id="LOCAL-00050" summary="feat(accessibilite): fluidifier les animations et harmoniser les interactions GUI&#10;- Stabiliser le positionnement des controles pendant le zoom et le dezoom&#10;- Generaliser le hover des boutons&#10;- Corriger le grisement des boutons aux limites de 100 et 200 %&#10;- Animer le remplissage de l'interrupteur selon son etat&#10;- Fluidifier la transition de l'espacement typographique&#10;- Adapter dynamiquement les dimensions du panneau&#10;- Preserver la taille des textes sans AutoFit reducteur&#10;- Respecter la preference de reduction des animations">
+      <option name="closed" value="true" />
+      <created>1796308446017</created>
+      <option name="number" value="00050" />
+      <option name="presentableId" value="LOCAL-00050" />
+      <option name="project" value="LOCAL" />
+      <updated>1796308446021</updated>
+    </task>
+    <task id="LOCAL-00051" summary="fix : correction de la police Tiresias (récupération de la version sur IRENE)">
+      <option name="closed" value="true" />
+      <created>1796372621895</created>
+      <option name="number" value="00051" />
+      <option name="presentableId" value="LOCAL-00051" />
+      <option name="project" value="LOCAL" />
+      <updated>1796372621895</updated>
+    </task>
+    <task id="LOCAL-00052" summary="fix : aggrandissement typographique, réinitialisation des paramètres d'accessiblités">
+      <option name="closed" value="true" />
+      <created>1796375970414</created>
+      <option name="number" value="00052" />
+      <option name="presentableId" value="LOCAL-00052" />
+      <option name="project" value="LOCAL" />
+      <updated>1796375970415</updated>
+    </task>
+    <task id="LOCAL-00053" summary="feat(accessibilite): généraliser l'agrandissement typographique et adapter le menu principal&#10;&#10;- Agrandissement global des textes de 100 à 200 %&#10;- Réinitialisation animée du zoom, de la police Arial et de l'espacement&#10;- Adaptation dynamique de la largeur du menu principal&#10;- Adaptation dynamique de la hauteur des boutons&#10;- Ajustement des espacements selon l'espace disponible&#10;- Synchronisation de l'onglet de repli avec la largeur du menu&#10;- Préservation de la hiérarchie GUI sans ajout de ScrollViewer&#10;- Exclusion de MainMenuRectBack&#10;- Respect de la Clean Architecture">
+      <option name="closed" value="true" />
+      <created>1796377788700</created>
+      <option name="number" value="00053" />
+      <option name="presentableId" value="LOCAL-00053" />
+      <option name="project" value="LOCAL" />
+      <updated>1796377788700</updated>
+    </task>
+    <task id="LOCAL-00054" summary="fix (gui): bouton access reste rond même après agrandissement&#10;- L'espace dynamique entre quitter et importer corriger">
+      <option name="closed" value="true" />
+      <created>1796380946730</created>
+      <option name="number" value="00054" />
+      <option name="presentableId" value="LOCAL-00054" />
+      <option name="project" value="LOCAL" />
+      <updated>1796380946732</updated>
+    </task>
+    <task id="LOCAL-00055" summary="feat(accessibilite): améliorer l'agrandissement du panneau de bienvenue et harmoniser les bordures&#10;&#10;- Adaptation dynamique du panneau de bienvenue selon la taille du texte&#10;- Préservation de la composition visuelle initiale&#10;- Prise en compte de l'espacement des caractères&#10;- Amélioration des retours à la ligne et des marges typographiques&#10;- Harmonisation des bordures principales à 4 px&#10;- Ajustement des paramètres d'agrandissement&#10;- Conservation des animations et de la Clean Architecture">
+      <option name="closed" value="true" />
+      <created>1796398939477</created>
+      <option name="number" value="00055" />
+      <option name="presentableId" value="LOCAL-00055" />
+      <option name="project" value="LOCAL" />
+      <updated>1796398939477</updated>
+    </task>
+    <task id="LOCAL-00056" summary="test : test des polices en msdf">
+      <option name="closed" value="true" />
+      <created>1797236625456</created>
+      <option name="number" value="00056" />
+      <option name="presentableId" value="LOCAL-00056" />
+      <option name="project" value="LOCAL" />
+      <updated>1797236625458</updated>
+    </task>
+    <option name="localTasksCounter" value="57" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -523,26 +576,25 @@
       <map>
         <entry key="MAIN">
           <value>
-            <State />
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="v-flui-ref-inte-ac-application-size-textes" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
           </value>
         </entry>
       </map>
     </option>
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="correction background, contraste" />
-    <MESSAGE value="Revert &quot;correction background, contraste&quot;&#10;&#10;This reverts commit 8b60e0eb51c003c790d89710c399240c1225b553." />
-    <MESSAGE value="correction après merge" />
-    <MESSAGE value="vitesse caméra réduite , gui modifié" />
-    <MESSAGE value="mise en place de la sauvegarde" />
-    <MESSAGE value="suppression label salliance" />
-    <MESSAGE value="maj 28 juillet" />
-    <MESSAGE value="correction glb" />
-    <MESSAGE value="ajout des modèles" />
-    <MESSAGE value="correction catalogue" />
-    <MESSAGE value="feat: integration du questionnaire" />
-    <MESSAGE value="feat: integration du questionnaire avec enregistrement et envoie par mail" />
-    <MESSAGE value="save 11 sept" />
     <MESSAGE value="maj 15 nov" />
     <MESSAGE value="feat(gui): centraliser la configuration responsive et des bordures&#10;&#10;Ajouter une configuration des exclusions individuelles de boutons&#10;&#10;Séparer les règles d'exclusion de l'implémentation Babylon.js&#10;&#10;Préserver les bordures d'origine des boutons exclus&#10;&#10;Configurer la résolution idéale de l'interface en 1920x1080&#10;&#10;Activer useSmallestIdeal pour améliorer l'adaptation responsive&#10;&#10;Centraliser les intervalles des sliders de bordures dans constantesInterface&#10;&#10;Supprimer les valeurs d'intervalles codées en dur dans ControleurInterface&#10;&#10;Conserver la compatibilité avec les thèmes et les réglages existants&#10;&#10;Refactorisation conforme aux principes de la Clean Architecture." />
     <MESSAGE value="feat(gui): implémenter la gestion additive des tailles de police&#10;&#10;- Remplacer l'ancien système de variation en pourcentage par 6 niveaux fixes&#10;- Appliquer une augmentation additive de 0 à 5 px selon le niveau&#10;- Conserver les tailles initiales du JSON comme références&#10;- Centraliser la configuration des niveaux dans constantesInterface&#10;- Ajouter une règle de calcul indépendante de Babylon.js dans le Domain&#10;- Adapter le Use Case et le contrôleur du slider&#10;- Préserver l'AutoFit pour gérer les débordements sans modifier les références&#10;- Assurer la compatibilité temporaire avec les tailles JSON encore en pourcentage&#10;- Adapter la sauvegarde des préférences et la gestion des anciens profils&#10;- Simplifier l'affichage du slider pour afficher uniquement le niveau numérique&#10;&#10;Refactorisation conforme aux principes de la Clean Architecture." />
@@ -555,7 +607,20 @@
     <MESSAGE value="fix : correction de l'icone de l'access sur le panneau d'accueil" />
     <MESSAGE value="feat : ajout de méthode de désactivation - réactivation de la sauvergade automatique et son application" />
     <MESSAGE value="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes" />
-    <option name="LAST_COMMIT_MESSAGE" value="feat(accessibilite): refondre le panneau et rendre la persistance configurable&#10;- Intégrer la nouvelle structure du panneau d'accessibilité&#10;- Définir Arial comme police par défaut&#10;- Ajouter la sélection animée des quatre polices&#10;- Préserver les aperçus typographiques indépendants&#10;- Ajouter la croix de fermeture du panneau&#10;- Intégrer un interrupteur coulissant pour l'espacement du texte&#10;- Rendre l'espacement des caractères indépendant du gras&#10;- Griser le bouton de réinitialisation&#10;- Supprimer les bordures du ScrollViewer d'accessibilité&#10;- Adapter les configurations de bordures, de survol et d'icônes&#10;- Rendre la sauvegarde et la restauration configurables&#10;- Désactiver la persistance par défaut&#10;- Introduire un service de stockage neutre&#10;- Préserver les sauvegardes existantes" />
+    <MESSAGE value="feat(gui) : adapter automatiquement la position de l'interrepteur d'espacement de texte en focntion du texte" />
+    <MESSAGE value="fix(gui) : correction du texte tronquer en luciole sur le panneau de bienvenu" />
+    <MESSAGE value="fix(gui) : correction du panneau d'accessibilté qui ne se fermait pas clic sur le bouton de replie" />
+    <MESSAGE value="fix(gui) : centrage des textes de boutons en se basant sur la première lettre du texte" />
+    <MESSAGE value="feat(gui) : adaptation dynamique du panel d'accessibilité et augmentation de la taille de police" />
+    <MESSAGE value="feat(gui) : adaptation dynamique du panel d'accessibilité et augmentation de la taille de police ( ajout fichier non versionné)" />
+    <MESSAGE value="feat(accessibilite): fluidifier les animations et harmoniser les interactions GUI&#10;- Stabiliser le positionnement des controles pendant le zoom et le dezoom&#10;- Generaliser le hover des boutons&#10;- Corriger le grisement des boutons aux limites de 100 et 200 %&#10;- Animer le remplissage de l'interrupteur selon son etat&#10;- Fluidifier la transition de l'espacement typographique&#10;- Adapter dynamiquement les dimensions du panneau&#10;- Preserver la taille des textes sans AutoFit reducteur&#10;- Respecter la preference de reduction des animations" />
+    <MESSAGE value="fix : correction de la police Tiresias (récupération de la version sur IRENE)" />
+    <MESSAGE value="fix : aggrandissement typographique, réinitialisation des paramètres d'accessiblités" />
+    <MESSAGE value="feat(accessibilite): généraliser l'agrandissement typographique et adapter le menu principal&#10;&#10;- Agrandissement global des textes de 100 à 200 %&#10;- Réinitialisation animée du zoom, de la police Arial et de l'espacement&#10;- Adaptation dynamique de la largeur du menu principal&#10;- Adaptation dynamique de la hauteur des boutons&#10;- Ajustement des espacements selon l'espace disponible&#10;- Synchronisation de l'onglet de repli avec la largeur du menu&#10;- Préservation de la hiérarchie GUI sans ajout de ScrollViewer&#10;- Exclusion de MainMenuRectBack&#10;- Respect de la Clean Architecture" />
+    <MESSAGE value="fix (gui): bouton access reste rond même après agrandissement&#10;- L'espace dynamique entre quitter et importer corriger" />
+    <MESSAGE value="feat(accessibilite): améliorer l'agrandissement du panneau de bienvenue et harmoniser les bordures&#10;&#10;- Adaptation dynamique du panneau de bienvenue selon la taille du texte&#10;- Préservation de la composition visuelle initiale&#10;- Prise en compte de l'espacement des caractères&#10;- Amélioration des retours à la ligne et des marges typographiques&#10;- Harmonisation des bordures principales à 4 px&#10;- Ajustement des paramètres d'agrandissement&#10;- Conservation des animations et de la Clean Architecture" />
+    <MESSAGE value="test : test des polices en msdf" />
+    <option name="LAST_COMMIT_MESSAGE" value="test : test des polices en msdf" />
     <option name="GROUP_MULTIFILE_MERGE_BY_DIRECTORY" value="true" />
   </component>
 </project>

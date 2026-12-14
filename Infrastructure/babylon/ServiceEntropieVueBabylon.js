@@ -274,6 +274,7 @@ export class ServiceEntropieVueBabylon {
         }
 
         const cameraClone = camera.clone(`${camera.name || "Camera"}_analyse_anna`);
+        cameraClone.viewport = new BABYLON.Viewport(0, 0, 1, 1);
 
         if (camera.target?.clone && typeof cameraClone.setTarget === "function") {
             cameraClone.setTarget(camera.target.clone());

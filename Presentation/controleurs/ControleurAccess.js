@@ -1,3 +1,4 @@
+import { lireDispositionAccessGUI } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { accessibiliteModifiee } from "../../Domain/interface/ParametresInterface.js";
 import { ServiceVisibiliteReinitialiserGUI } from "../../Infrastructure/gui/ServiceVisibiliteReinitialiserGUI.js";
 import { PALIERS_TEXTE, prochainPourcentageTexte } from "../../Domain/interface/PourcentageTexte.js";
@@ -14,7 +15,7 @@ import { ServiceIconesGUI } from "../../Infrastructure/gui/ServiceIconesGUI.js";
  * de la GUI. Les préférences elles-mêmes restent gérées dans ToggleAccessUC.
  */
 import { ServiceSelectionPoliceGUI } from "../../Infrastructure/gui/ServiceSelectionPoliceGUI.js";
-import { ServicePositionnementEnLigneGUI, creerReservationHauteurScroll } from "../../Infrastructure/gui/ServicePositionnementEnLigneGUI.js";
+import { ServicePositionnementEnLigneGUI } from "../../Infrastructure/gui/ServicePositionnementEnLigneGUI.js";
 import { ServiceInterrupteurGUI } from "../../Infrastructure/gui/ServiceInterrupteurGUI.js";
 import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
 
@@ -265,12 +266,10 @@ export class ControleurAccess {
             const ligne = chercher("AcEspaTextStaPan");
             if (libelle && ligne) {
                 const texture = this.etatApplication.gui?.advancedTexture;
-                const assurerHauteur = creerReservationHauteurScroll({ texture,
-                    scroll: chercher("AccessMainScroll"), grille: chercher("AccesScroMainGrid"),
-                    section: chercher("AccessScroTopGrid"), indexSection: 0, indexLigne: 2 });
+                const assurerHauteur = hauteur => this.agrandissement?.disposition?.reserverInterrupteur(hauteur);
                 this.positionnementEspacement = new ServicePositionnementEnLigneGUI({
                     texture, ligne, texte: libelle, controle: bouton, assurerHauteur,
-                    regle: constantesInterface.panneauAccessibilite.interrupteur });
+                    regle: { ...constantesInterface.panneauAccessibilite.interrupteur, espacementPx: lireDispositionAccessGUI(chercher).espacements.interrupteur } });
                 if (this.positionnementEspacement.installer()) {
                     const service = this.positionnementEspacement;
                     window.testInterrupteur = {
@@ -553,7 +552,13 @@ export class ControleurAccess {
             if (this._compteurSurveillanceIcone !== 0) return;
 
             const cle = this.cleEtatCouleurIcone();
+            const themeChange = cle !== this._themeObserve;
             this._themeObserve = cle;
+            if (themeChange) {
+                this.synchroniserInterrupteur();
+                this.actualiserFondReinitialiser();
+                this.synchroniserChoixPolice(false, true);
+            }
             // Répare également une image retirée ou masquée après initialisation.
             this.mettreAJourCouleurIcone();
             this.synchroniserChoixPolice(true);
@@ -738,7 +743,7 @@ export class ControleurAccess {
             return;
         }
 
-        this.fermerPanneauxSecondairesSaufAccessibilite();
+        // Superposition : conserver le menu classique actuellement ouvert.
 
         this.panneau.isVisible = true;
         this.panneau.isEnabled = true;

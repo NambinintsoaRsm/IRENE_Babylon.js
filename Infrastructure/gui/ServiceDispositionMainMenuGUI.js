@@ -181,9 +181,12 @@ export class ServiceDispositionMainMenuGUI {
         const hBase = interieur * this.referenceHauteurQuitter;
         const lBase = this.pixelsReference(this.referenceQuitter,"width");
         const partBase = this.colonnesQuitter[0]/(this.colonnesQuitter[0]+this.colonnesQuitter[1]);
-        const cote = Math.min(hBase,lBase*partBase)*facteur;
+        const coteBase = Math.min(hBase,lBase*partBase);
+        // Le carré de fermeture suit le libellé, pas le pourcentage global.
+        const tailleQuitter = Number(this.texteQuitter.fontSizeInPixels) || 0;
+        const cote = defaut ? coteBase : Math.max(coteBase, Math.ceil(tailleQuitter * 1.15));
         const esp = parametres.espacementTexte === true;
-        const gap = 6*ratio;
+        const gap = 12*ratio;
         const hauteurQuitter = defaut ? hBase : Math.max(cote,this.mesurerHauteurTexte(this.texteQuitter),hBase);
         const largeurQuitter = defaut ? lBase : Math.max(lBase,cote+gap+this.mesurerTexte(this.texteQuitter,esp));
         // Réserve des colonnes du pied (la cellule AccesBtn occupe 30 %).
@@ -193,8 +196,7 @@ export class ServiceDispositionMainMenuGUI {
             this.pixelsReference(this.referenceAcces,"height",facteurAcces)+16*ratio);
         // L'onglet n'est pas un libellé de lecture : croissance modérée, sans
         // monopoliser la zone centrale. Ne jamais le réduire sous sa taille initiale.
-        const facteurOnglet = Math.min(facteur, 1.25, Math.max(1, interieur*.35/this.pixelsReference(this.referenceOnglet,"height")),
-            Math.max(1, largeurParent*.08/this.pixelsReference(this.referenceOnglet,"width")));
+        const facteurOnglet = 1;
         const largeurOnglet = this.pixelsReference(this.referenceOnglet,"width",facteurOnglet);
         const reserveQuitter = (largeurQuitter+this.bordures(this.menu))/(1-Math.abs(proportion(this.quitter.left)||0));
         const reserveAcces = this.pixelsReference(this.referenceAcces,"width",facteurAcces)/.28+this.bordures(this.menu);
@@ -249,9 +251,8 @@ export class ServiceDispositionMainMenuGUI {
         const disponible = Math.max(0, (icones ? Math.min(icones.hauteurPile, icones.hautPied - icones.topPile - 8 * this.ratio("height", this.menu)) : Math.min(hauteurPile, hautPied - hautPile - 8 * this.ratio("height", this.menu)))
             - this.pixels(this.pile,"paddingTop") - this.pixels(this.pile,"paddingBottom"));
         const ratios = this.boutons.map(({bouton}) => this.ratio("height", bouton));
-        const hauteurs = this.boutons.map(({bouton,grille,texte,icone},i) => {
+        const besoins = this.boutons.map(({bouton,grille,texte,icone},i) => {
             const reference = this.referencesHauteurs[i] * ratios[i];
-            if (defaut) return reference;
             const partGrille = proportion(grille.height), partTexte = proportion(texte.height);
             if (!(partGrille > 0 && partTexte > 0)) return reference;
             const texteNecessaire = this.mesurerHauteurTexte(texte) / partTexte;
@@ -260,8 +261,10 @@ export class ServiceDispositionMainMenuGUI {
                 ? this.mesurerHauteurTexte(icone, true, icones ? this.pixelsReference(this.referencesIcones[i],"fontSize",icones.facteur) : null)
                 : icones ? this.pixelsReference(this.referencesIcones[i],"height",icones.facteur) : this.pixels(icone,"height");
             const margeBouton = this.bordures(bouton) + this.pixels(bouton,"paddingTop") + this.pixels(bouton,"paddingBottom");
-            return Math.max(reference, Math.ceil(Math.max(texteNecessaire, iconeNecessaire) / partGrille + margeBouton));
+            return Math.max(reference, Math.ceil(Math.max(texteNecessaire, iconeNecessaire + 20 * ratios[i]) / partGrille + margeBouton));
         });
+        const hauteurCommune = Math.max(...besoins);
+        const hauteurs = besoins.map(() => hauteurCommune);
         const ratioEspacement = Number(this.texture.idealRatio) || 1;
         const resultat = calculerHauteurMainMenu({ hauteurs, disponible,
             espacementReference: this.espacementReference * ratioEspacement, defaut });
@@ -295,7 +298,7 @@ export class ServiceDispositionMainMenuGUI {
         if (!(partBouton > 0 && partGrille > 0 && partLibelle > 0 && decalage < partLibelle)) return null;
         return {
             texte: this.mesurerTexte(texte, espacement) / (partLibelle - decalage),
-            icone: icone.getClassName?.() === "TextBlock" ? this.mesurerTexte(icone, false, true, ref ? this.pixelsReference(ref,"fontSize",facteur) : null) : (ref ? this.pixelsReference(ref,"width",facteur) : this.pixels(icone,"width")) + 6,
+            icone: icone.getClassName?.() === "TextBlock" ? this.mesurerTexte(icone, false, true, ref ? this.pixelsReference(ref,"fontSize",facteur) : null) + 20 * this.ratio("fontSize",icone) : (ref ? this.pixelsReference(ref,"width",facteur) : this.pixels(icone,"width")) + 20 * this.ratio("width",icone),
             partTexte: defs[0].value / total * partGrille,
             partIcone: defs[1].value / total * partGrille,
             partBouton,
@@ -314,10 +317,11 @@ export class ServiceDispositionMainMenuGUI {
             && parametres.espacementTexte !== true && parametres.gras !== true
             && (parametres.taillePolice ?? constantesInterface.taillePoliceDefaut) === constantesInterface.taillePoliceDefaut
             && this.etat.accessibilite?.actif !== true;
-        const facteurDemande = Math.max(1, Math.min(2, (Number(parametres.pourcentageTexte) || 100) / 100));
+        // Les pictogrammes conservent leurs dimensions graphiques de référence.
+        const facteurDemande = 1;
         const calculer = facteur => {
             const icones = this.preparerIcones(parametres,defaut,largeurParent,facteur);
-            const mesures = defaut ? [] : this.boutons.map((b,i) => this.mesurerBouton(b,parametres.espacementTexte === true,icones ? this.referencesIcones[i] : null,icones?.facteur));
+            const mesures = this.boutons.map((b,i) => this.mesurerBouton(b,parametres.espacementTexte === true,icones ? this.referencesIcones[i] : null,icones?.facteur));
             if (mesures.some(m => !m || !(m.texte > 0))) return null;
             const resultat = calculerLargeurMainMenu({ largeurParent, reference: Math.max(largeurParent * partReference, !defaut && icones ? Math.max(icones.reserveQuitter,icones.reserveAcces) : 0),
                 reserveOnglet: icones?.largeurOnglet ?? this.pixels(this.onglet,"width"), bordureMenu: this.bordures(this.menu), boutons: mesures });
@@ -352,7 +356,7 @@ export class ServiceDispositionMainMenuGUI {
             }
         }
         // Exactement la valeur du JSON au réglage par défaut.
-        const cible = defaut ? partReference * 100 : resultat.cible / largeurParent * 100;
+        const cible = resultat.cible / largeurParent * 100;
         this.diagnostic = { ...resultat, reference: base, ciblePourcentage: cible, boutons: mesures, vertical, pictogrammes: icones ? {...icones, facteurDemande, limiteIcones: icones.facteur < facteurDemande || icones.facteurAcces < facteurDemande || icones.facteurOnglet < facteurDemande} : null };
         this.animerVers(cible, animer, vertical, icones);
     }
@@ -440,7 +444,7 @@ export class ServiceDispositionMainMenuGUI {
                     this.grilleQuitter.setColumnDefinition(1,this.colonnesQuitter[1],false);
                     this.geometrieSupplementaireActive = false;
                 }
-                this.style?.ajusterIconeFermeture(this.quitter,this.croixQuitter);
+                this.style?.ajusterIconeFermeture(this.carreQuitter,this.croixQuitter);
             }
             // Au démarrage, aucune géométrie supplémentaire n'a encore été
             // appliquée. Restaurer aussi la pile dans ce cas, sans toucher aux icônes.

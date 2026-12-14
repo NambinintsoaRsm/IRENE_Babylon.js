@@ -1098,7 +1098,8 @@ export class ServiceLoupe3D {
             return { x: 0.5, y: 0.5 };
         }
 
-        const x = this.borner((position.clientX - rect.left) / rect.width, 0, 1);
+        const vp = this.camera?.viewport;
+        const x = this.borner(((position.clientX - rect.left) / rect.width - (vp?.x ?? 0)) / (vp?.width || 1), 0, 1);
         const yCss = this.borner((position.clientY - rect.top) / rect.height, 0, 1);
         const y = this.inverserY ? 1 - yCss : yCss;
 
@@ -1113,7 +1114,7 @@ export class ServiceLoupe3D {
             return this.diametre / 2;
         }
 
-        const echelleX = t.largeur / rect.width;
+        const echelleX = t.largeur / (rect.width * (this.camera?.viewport?.width || 1));
         const echelleY = t.hauteur / rect.height;
         const echelle = Math.max(0.1, Math.min(echelleX, echelleY));
 
@@ -1128,7 +1129,7 @@ export class ServiceLoupe3D {
             return this.bordure;
         }
 
-        const echelleX = t.largeur / rect.width;
+        const echelleX = t.largeur / (rect.width * (this.camera?.viewport?.width || 1));
         const echelleY = t.hauteur / rect.height;
         const echelle = Math.max(0.1, Math.min(echelleX, echelleY));
 
@@ -1143,7 +1144,7 @@ export class ServiceLoupe3D {
             return this.adoucissementBordure;
         }
 
-        const echelleX = t.largeur / rect.width;
+        const echelleX = t.largeur / (rect.width * (this.camera?.viewport?.width || 1));
         const echelleY = t.hauteur / rect.height;
         const echelle = Math.max(0.1, Math.min(echelleX, echelleY));
 
@@ -1152,11 +1153,11 @@ export class ServiceLoupe3D {
 
     obtenirTailleRendu() {
         const moteur = this.scene?.getEngine?.();
-        const largeur = moteur?.getRenderWidth?.() ?? this.canvas?.width ?? 1;
-        const hauteur = moteur?.getRenderHeight?.() ?? this.canvas?.height ?? 1;
+        const largeur = moteur?.getRenderWidth?.(true) ?? this.canvas?.width ?? 1;
+        const hauteur = moteur?.getRenderHeight?.(true) ?? this.canvas?.height ?? 1;
 
         return {
-            largeur: Math.max(1, largeur),
+            largeur: Math.max(1, largeur * (this.camera?.viewport?.width || 1)),
             hauteur: Math.max(1, hauteur)
         };
     }
@@ -1181,7 +1182,7 @@ export class ServiceLoupe3D {
         }
 
         return {
-            clientX: rect.left + rect.width / 2,
+            clientX: rect.left + rect.width * ((this.camera?.viewport?.x ?? 0) + (this.camera?.viewport?.width ?? 1) / 2),
             clientY: rect.top + rect.height / 2
         };
     }

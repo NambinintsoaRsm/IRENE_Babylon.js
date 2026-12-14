@@ -1,3 +1,4 @@
+import { tailleTexteAgrandie } from "../../Domain/interface/PourcentageTexte.js";
 import { ServiceCentreTxtBtnsGUI } from "./ServiceCentreTxtBtnsGUI.js";
 import { calculerTaillePolicePx } from "../../Domain/interface/CalculTaillePolice.js";
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
@@ -273,7 +274,9 @@ export class ServiceTexteGUI {
         textBlock.metadata = textBlock.metadata || {};
 
         if (textBlock.metadata.fontSizeOriginal === undefined) {
-            textBlock.metadata.fontSizeOriginal = textBlock.fontSize;
+            const unite = textBlock._fontSize;
+            textBlock.metadata.fontSizeOriginal = Number.isFinite(unite?.value) && unite.isPixel
+                ? `${unite.value}px` : textBlock.fontSize;
         }
 
         // Valeurs de bordures : elles sont pilotées par l'état, jamais par le "1" du JSON.
@@ -305,8 +308,15 @@ export class ServiceTexteGUI {
         const facteurPanneau = this.facteurAgrandissementTexte(textBlock, parametres);
         textBlock.metadata.facteurAgrandissementPanneau = facteurPanneau;
         // Multiplier la valeur de référence, pas le getter Babylon déjà adaptatif.
-        textBlock.fontSize = facteurPanneau !== 1 && String(tailleCalculee).endsWith("px")
-            ? `${parseFloat(tailleCalculee) * facteurPanneau}px` : tailleCalculee;
+        const plafonner = this.texteDansPerimetreAgrandissement(textBlock) && !this.estSymboleCommande(textBlock);
+        if (plafonner && String(tailleCalculee).endsWith("px")) {
+            textBlock.metadata.tailleReferenceZoomPx = parseFloat(tailleCalculee);
+            textBlock.fontSize = `${tailleTexteAgrandie(textBlock.metadata.tailleReferenceZoomPx, facteurPanneau)}px`;
+        } else {
+            delete textBlock.metadata.tailleReferenceZoomPx;
+            textBlock.fontSize = facteurPanneau !== 1 && String(tailleCalculee).endsWith("px")
+                ? `${parseFloat(tailleCalculee) * facteurPanneau}px` : tailleCalculee;
+        }
         // On mémorise la taille demandée séparément de la taille finale que
         // l'auto-fit pourra réduire. Ainsi une augmentation ultérieure repart
         // bien de la nouvelle taille et non de l'ancien résultat réduit.
@@ -357,15 +367,21 @@ export class ServiceTexteGUI {
     }
 
     /** Périmètre GUI actuel, indépendant de la visibilité des panneaux. */
-    facteurAgrandissementTexte(textBlock, parametres) {
-        let dansPerimetre = false;
+    estSymboleCommande(t) {
+        return ["AcMinusBtnTxt", "AcPlusBtnTxt"].includes(t.name);
+    }
+
+    texteDansPerimetreAgrandissement(textBlock) {
         for (let c = textBlock.parent; c; c = c.parent) {
-            if (c.name === "MainMenuRectBack") return 1;
-            if (["AccesRect", "MainMenuRect", "BienvRect"].includes(c.name)) {
-                dansPerimetre = true;
-            }
+            if (c.name === "MainMenuRectBack") return false;
+            if (["AccesRect", "MainMenuRect", "BienvRect"].includes(c.name)) return true;
         }
-        return dansPerimetre ? (parametres.pourcentageTexte ?? 100) / 100 : 1;
+        return false;
+    }
+
+    facteurAgrandissementTexte(textBlock, parametres) {
+        return this.texteDansPerimetreAgrandissement(textBlock) && !this.estSymboleCommande(textBlock)
+            ? (parametres.pourcentageTexte ?? 100) / 100 : 1;
     }
 
     estTexteMultiligne(textBlock) {
@@ -787,7 +803,9 @@ export class ServiceTexteGUI {
         textBlock.metadata = textBlock.metadata || {};
 
         if (textBlock.metadata.fontSizeOriginal === undefined) {
-            textBlock.metadata.fontSizeOriginal = textBlock.fontSize;
+            const unite = textBlock._fontSize;
+            textBlock.metadata.fontSizeOriginal = Number.isFinite(unite?.value) && unite.isPixel
+                ? `${unite.value}px` : textBlock.fontSize;
         }
 
         if (textBlock.metadata.fontSizeAvantAccessibilite === undefined

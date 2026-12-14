@@ -6,7 +6,7 @@
  * 3D n'affectent jamais les menus.
  */
 export class BoucleRenduBabylon {
-    lancer(moteur, scene3D, sceneGUI = null, masquerVue3D = () => false, textureGUI = null) {
+    lancer(moteur, scene3D, sceneGUI = null, masquerVue3D = () => false, textureGUI = null, actualiserZone = null) {
         if (!moteur) {
             throw new Error("Moteur Babylon introuvable pour lancer la boucle de rendu.");
         }
@@ -20,6 +20,7 @@ export class BoucleRenduBabylon {
         let fondMasqueActif = false;
 
         moteur.runRenderLoop(() => {
+            actualiserZone?.();
             scene3D.render();
 
             const masquer = masquerVue3D();

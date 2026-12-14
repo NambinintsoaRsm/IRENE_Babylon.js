@@ -8,6 +8,8 @@
  * toute modification de thème ou restauration de profil.
  */
 import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
+import { couleurCurseurFond } from "../../Configuration/configurationDispositionAccessGUI.js";
+import { ThemeInterface } from "../../Domain/interface/ThemeInterface.js";
 import { PositionMenu } from "../../Domain/interface/PositionMenu.js";
 import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 import { configurationBorduresGUI } from "../../Configuration/configurationBorduresGUI.js";
@@ -60,9 +62,18 @@ export class ServiceStyleInterfaceGUI {
 
         this.appliquerExceptions(etatApplication, theme);
         this.appliquerFondBoutonsOptionsSelonTheme(etatApplication, theme);
+        this.appliquerStylePositionAccess(etatApplication, theme);
+        this.appliquerSelectionThemeAccess(etatApplication);
         this.corrigerContrasteBoutons(advancedTexture);
         // Dernier passage : seules les listes configurées conservent leur palette.
         this.appliquerPaletteListesDeroulees(advancedTexture);
+        // Les barres internes du ScrollViewer suivent le thème après le passage
+        // générique sur les descendants, sans modifier la géométrie du scroll.
+        for (const controle of advancedTexture.getDescendants()) {
+            if (controle instanceof BABYLON.GUI.ScrollViewer) {
+                this.appliquerThemeScrollViewer(controle, themeActif, theme);
+            }
+        }
         // La bordure servant à simuler le gras doit suivre la couleur finale
         // (thème, contraste bouton, exception ou palette fixe du dropdown).
         for (const controle of advancedTexture.getDescendants()) {
@@ -155,7 +166,7 @@ export class ServiceStyleInterfaceGUI {
 
     calculerEpaisseurBordure(controle, niveau) {
         if (configurationBorduresGUI.sansBordure.includes(controle.name)) return 0;
-        const supplement = controle.metadata?.policeSelectionnee === true
+        const supplement = (controle.metadata?.policeSelectionnee === true || controle.metadata?.positionSelectionnee === true || controle.metadata?.themeSelectionne === true)
             ? constantesInterface.panneauAccessibilite.choixPolice.supplementBordure : 0;
         return this.obtenirBaseBordure(controle) + Math.max(0, (Number(niveau) || 1) - 1) + supplement;
     }
@@ -247,14 +258,44 @@ export class ServiceStyleInterfaceGUI {
         textBlock._markAsDirty();
     }
 
+    appliquerThemeScrollViewer(scrollViewer, themeActif, theme) {
+        if (!scrollViewer) return;
+        // Les listes à palette fixe conservent leurs couleurs de référence.
+        if (doitAppliquerCouleursFixesDropdown(scrollViewer.name, configurationDropdownGUI.couleursFixes)
+            || scrollViewer.metadata?.nePasEcraserTheme === true) return;
+
+        const sombre = this.estThemeSombre(themeActif, theme)
+            || theme.textePrincipal?.toUpperCase().startsWith("#FFFFFF");
+        const couleur = sombre ? "#FFFFFFFF" : "#000000FF";
+        const piste = sombre ? "#444444FF" : "#D8D8D8FF";
+        if (scrollViewer.barColor !== couleur) scrollViewer.barColor = couleur;
+        if (scrollViewer.barBackground !== piste) scrollViewer.barBackground = piste;
+    }
+
     appliquerThemeSlider(slider, theme) {
         if (!slider) return;
+        if (slider.name === "ThmSlider") {
+            // La piste représente une valeur de fond, indépendante du thème.
+            slider.displayValueBar = false;
+            slider.color = "#00000000";
+            slider.thumbColor = couleurCurseurFond;
+            slider.borderColor = "#202020FF";
+            return;
+        }
 
         if (
             slider.name === "LumTempSlider" ||
             slider.metadata?.nePasEcraserFond ||
             slider.metadata?.estSliderTemperature
         ) {
+            return;
+        }
+        if (["BdTaiMenuSli", "BdTaiBoutonSli"].includes(slider.name)) {
+            const sombre = this.estThemeSombre(null, theme) || theme.boutonTexte?.toUpperCase().startsWith("#FFFFFF");
+            slider.background = sombre ? "#B0B0B0FF" : "#707070FF";
+            slider.color = sombre ? "#FFFFFFFF" : "#333333FF";
+            slider.thumbColor = sombre ? "#FFFFFFFF" : "#D8D8D8FF";
+            slider.borderColor = sombre ? "#222222FF" : "#333333FF";
             return;
         }
         slider.background = theme.sliderFond;
@@ -730,6 +771,7 @@ export class ServiceStyleInterfaceGUI {
             }
         });
 
+        this.appliquerSelectionThemeAccess(etatApplication, taille);
         advancedTexture.markAsDirty();
     }
 
@@ -753,9 +795,53 @@ export class ServiceStyleInterfaceGUI {
         advancedTexture.markAsDirty();
     }
 
+    /** La couleur représentée reste fixe ; seul le contour signale la sélection. */
+    appliquerSelectionThemeAccess(etatApplication, niveau = etatApplication.interface.parametres.tailleBorduresBoutons) {
+        const { gui, interface: interfaceEtat } = etatApplication;
+        const options = [
+            ["BlancBtn", ThemeInterface.BLANC], ["GrisBtn", ThemeInterface.GRIS_CLAIR],
+            ["GrisFoncBtn", ThemeInterface.GRIS_FONCE], ["NoirBtn", ThemeInterface.NOIR]
+        ];
+        for (const [nom, valeur] of options) {
+            const b = gui.advancedTexture?.getControlByName?.(nom) ?? gui.controles?.[nom];
+            if (!b) continue;
+            this.memoriserStyleOriginal(b);
+            b.metadata.themeSelectionne = interfaceEtat.parametres.theme === valeur;
+            b.background = b.metadata.backgroundOriginal;
+            // Contour contrasté avec le carré lui-même, même sur un fond de même couleur.
+            const fond = this.normaliserCouleurHex(b.background);
+            b.color = fond ? this.couleurTexteLisible(fond) : b.metadata.colorOriginal;
+            this.appliquerEpaisseurBordureBouton(b, niveau);
+            // Le survol natif ne doit pas rendre le carré translucide.
+            b.pointerEnterAnimation = () => {};
+            b.pointerOutAnimation = () => {};
+            b._markAsDirty?.();
+        }
+    }
+
+    /** Même palette que Réinitialiser ; la nuance distingue la position active. */
+    appliquerStylePositionAccess(etatApplication, theme = obtenirThemeInterface(etatApplication.interface.parametres.theme)) {
+        const texture = etatApplication.gui.advancedTexture;
+        const p = etatApplication.interface.parametres;
+        const sombre = this.estThemeSombre(p.theme, theme);
+        const palette = constantesInterface.panneauAccessibilite.reinitialiser;
+        const gauche = p.positionMenu === PositionMenu.GAUCHE || p.positionMenu === "gauche";
+        for (const [nom,actif] of [["GaucheBtn",gauche],["DroitBtn",!gauche]]) {
+            const b=texture?.getControlByName?.(nom);
+            if(!b) continue;
+            const fond=sombre ? (actif ? palette.survolSombre : palette.fondSombre) : (actif ? palette.survolClair : palette.fondClair);
+            this.memoriserStyleOriginal(b);
+            b.metadata.positionSelectionnee = actif;
+            b.background=fond;
+            this.appliquerEpaisseurBordureBouton(b, p.tailleBorduresBoutons);
+            this.corrigerContrasteBouton(b);
+        }
+    }
+
     appliquerPositionMenu(etatApplication, serviceAnimationGUI = null) {
         const controles = etatApplication.gui.controles;
         const positionMenu = etatApplication.interface.parametres.positionMenu;
+        this.appliquerStylePositionAccess(etatApplication);
         const alignement = positionMenu === PositionMenu.GAUCHE || positionMenu === "gauche"
             ? BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_LEFT
             : BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_RIGHT;

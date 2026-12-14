@@ -47,6 +47,7 @@ import { ServiceAnimationGUI } from "./Infrastructure/gui/ServiceAnimationGUI.js
 import { ServiceStyleInterfaceGUI } from "./Infrastructure/gui/ServiceStyleInterfaceGUI.js";
 import { ServiceHoverGUI } from "./Infrastructure/gui/ServiceHoverGUI.js";
 import { ServiceDispositionMainMenuGUI } from "./Infrastructure/gui/ServiceDispositionMainMenuGUI.js";
+import { ServiceZoneCentraleGUI } from "./Infrastructure/gui/ServiceZoneCentraleGUI.js";
 import { ServiceDispositionBienvenueGUI } from "./Infrastructure/gui/ServiceDispositionBienvenueGUI.js";
 import { ServiceTexteGUI } from "./Infrastructure/gui/ServiceTexteGUI.js";
 import { ServiceTexteResponsiveGUI } from "./Infrastructure/gui/ServiceTexteResponsiveGUI.js";
@@ -1211,13 +1212,7 @@ async function main() {
         return retour;
     };
 
-    // Accessibilité possède sa propre navigation : fermer le panneau au repli
-    // sans remplacer les événements installés par ControleurAccess.
-    controleurAnimationInterface.enregistrerFermetureSupplementaire(() => {
-        if (controleurAccess.panneau?.isVisible) {
-            controleurAccess.fermerPanneau();
-        }
-    });
+    // Le panneau flottant reste indépendant du repli du menu classique.
 
     brancherAnimationInterface(controleurAnimationInterface);
     serviceHoverGUI.brancherDropdowns([
@@ -1530,6 +1525,12 @@ async function main() {
     // On ne crée pas les post-traitements au démarrage :
     // ils seront créés seulement quand une valeur quitte son état neutre.
 
+    const zoneCentrale = new ServiceZoneCentraleGUI({
+        etatApplication,
+        nomsMenus: Object.values(NOMS_GUI.panneaux).map(p => p.panneau)
+    });
+    etatApplication.services.zoneCentrale = zoneCentrale;
+    zoneCentrale.actualiser();
     boucleRenduBabylon.lancer(
         etatApplication.moteur,
         etatApplication.scenes.scene3D,
@@ -1539,7 +1540,8 @@ async function main() {
             controleurModele3D.synchroniserVisibiliteChargement();
             return ouvert;
         },
-        etatApplication.gui.advancedTexture
+        etatApplication.gui.advancedTexture,
+        () => zoneCentrale.actualiser()
     );
     boucleRenduBabylon.gererRedimensionnement(etatApplication.moteur);
 

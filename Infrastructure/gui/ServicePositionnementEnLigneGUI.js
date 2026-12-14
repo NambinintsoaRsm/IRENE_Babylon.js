@@ -20,7 +20,7 @@ export function decouperTexteEnLigne(texte, largeur, mesurer) {
 export function calculerDispositionEnLigne({ texte, largeur, taille, mesurer, hauteurLigne, ascPolice, metriques, regle, reserve = 0, decalageY = 0 }) {
     const largeurBouton = taille * regle.largeurRatio;
     const hauteurBouton = taille * regle.hauteurRatio;
-    const ecart = taille * regle.espacementRatio;
+    const ecart = regle.espacementRenduPx ?? taille * regle.espacementRatio;
     const largeurTexte = mesurer(texte) + reserve * 2;
     const enLigne = largeurTexte + ecart + largeurBouton <= largeur;
     const largeurLibelle = enLigne ? largeurTexte : largeur;
@@ -42,6 +42,7 @@ export class ServicePositionnementEnLigneGUI {
     constructor({ texture, ligne, texte, controle, regle, assurerHauteur }) {
         Object.assign(this, { texture, ligne, texte, controle, regle, assurerHauteur });
         this.reglages = {};
+        this.alignementReference = ligne?.horizontalAlignment ?? 0;
     }
 
     installer() {
@@ -64,7 +65,6 @@ export class ServicePositionnementEnLigneGUI {
             c.horizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
             c.verticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
         }
-        this.texte.textHorizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
         this.texte.textVerticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
         this.texte.resizeToFit = false;
         // Le layout local possède le centrage, pas le service global des boutons.
@@ -153,7 +153,7 @@ export class ServicePositionnementEnLigneGUI {
             mesure.actualBoundingBoxLeft ?? 0, (mesure.actualBoundingBoxRight ?? 0) - mesurer(texte))) + 1;
         const decalageY = (this.reglages.decalageY ?? this.regle.decalageOptiqueYPx ?? 0) * ratio;
         const d = calculerDispositionEnLigne({ texte, largeur, taille, mesurer, hauteurLigne,
-            ascPolice, metriques, regle: this.regle, reserve: this.reserve, decalageY });
+            ascPolice, metriques, regle: { ...this.regle, espacementRenduPx: this.regle.espacementPx == null ? undefined : this.regle.espacementPx*ratio }, reserve: this.reserve, decalageY });
         const ancienne = this.disposition;
         this.disposition = d;
         // Réserver la place avant le rendu suivant. Ne jamais réduire la police.
@@ -163,13 +163,16 @@ export class ServicePositionnementEnLigneGUI {
         this.definirPx(this.conteneur, "height", h);
         this.definirPx(t, "width", Math.max(1, d.largeurLibelle - this.reserve));
         this.definirPx(t, "height", d.hauteurTexte - this.reserve);
-        this.definirPx(t, "left", this.reserve);
+        const largeurGroupe = d.enLigne ? d.gaucheBouton + d.largeurBouton : Math.max(d.largeurLibelle,d.largeurBouton);
+        const reste = Math.max(0,largeur-largeurGroupe);
+        const x = this.alignementReference === 1 ? reste : this.alignementReference === 2 ? reste/2 : 0;
+        this.definirPx(t, "left", x+this.reserve);
         this.definirPx(t, "top", d.hautTexte);
         const wrapping = d.enLigne ? BABYLON.GUI.TextWrapping.Clip : BABYLON.GUI.TextWrapping.WordWrap;
         if (t.textWrapping !== wrapping) t.textWrapping = wrapping;
         this.definirPx(c, "width", d.largeurBouton);
         this.definirPx(c, "height", d.hauteurBouton);
-        this.definirPx(c, "left", d.gaucheBouton);
+        this.definirPx(c, "left", x+d.gaucheBouton);
         this.definirPx(c, "top", d.hautBouton);
         if (!ancienne || ancienne.lignes.join("\n") !== d.lignes.join("\n")) t._markAsDirty?.();
         this.diagnostic = { ...d, taillePolicePx: taille, largeurDisponiblePx: largeur, hauteurDisponiblePx: m.height, famille, tracking, ascPolice, hauteurLigne, reservePx: this.reserve, decalageYPx: decalageY, metriques: { ascent: mesure.actualBoundingBoxAscent, descent: mesure.actualBoundingBoxDescent, left: mesure.actualBoundingBoxLeft, right: mesure.actualBoundingBoxRight }, reglages: { ...this.reglages } };
