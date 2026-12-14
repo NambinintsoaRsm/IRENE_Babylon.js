@@ -77,6 +77,8 @@ import { ChangerThemeInterfaceUC } from "./UseCases/interfaceUseCases/ChangerThe
 import { ChangerPositionMenuUC } from "./UseCases/interfaceUseCases/ChangerPositionMenuUC.js";
 import { ChangerBordureMenuUC } from "./UseCases/interfaceUseCases/ChangerBordureMenuUC.js";
 import { ChangerBordureBoutonUC } from "./UseCases/interfaceUseCases/ChangerBordureBoutonUC.js";
+import { ChangerGrandCurseurUC } from "./UseCases/interfaceUseCases/ChangerGrandCurseurUC.js";
+import { ServiceCurseurGUI } from "./Infrastructure/gui/ServiceCurseurGUI.js";
 import { ChangerEspacementTexteUC } from "./UseCases/interfaceUseCases/ChangerEspacementTexteUC.js";
 import { ChangerGrasUC } from "./UseCases/interfaceUseCases/ChangerGrasUC.js";
 import { ReinitialiserInterfaceUC } from "./UseCases/interfaceUseCases/ReinitialiserInterfaceUC.js";
@@ -1180,6 +1182,8 @@ async function main() {
         changerPourcentageTexteUC: new ChangerPourcentageTexteUC(etatApplication),
         reinitialiserAccessibiliteUC: new ReinitialiserAccessibiliteUC(etatApplication),
         changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
+        changerGrandCurseurUC: new ChangerGrandCurseurUC(etatApplication),
+        serviceCurseurGUI: new ServiceCurseurGUI(canvas),
         changerPoliceUC,
         chargerPolice: police => controleurInterface.chargerPoliceSiPossible(police),
         synchroniserAncienMenuPolice: () => controleurInterface.synchroniserDropdownPoliceDepuisEtat(),

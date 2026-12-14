@@ -212,6 +212,13 @@ export class ServiceDispositionAccessGUI {
         const somme=l=>l.reduce((a,t)=>a+t.w,0)+ecart*Math.max(0,l.length-1);
         const sections = (this.sections??[]).map(({grille,zones})=>({grille,zones:zones.map(({zone,row},i)=>{
             const items=row.map(mesurer);
+            if (grille.name === "AccessScroBotGrid" && i > 0 && items.length === 2) {
+                const taille = items[0].m?.taille;
+                if (taille > 0) {
+                    items[1].w = taille * 2;
+                    items[1].h = taille;
+                }
+            }
             let w=somme(items), type="ligne";
             if(grille.name==="AccessScroMidGrid") {
                 if(i===1) {

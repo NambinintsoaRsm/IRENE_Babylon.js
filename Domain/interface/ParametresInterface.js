@@ -16,7 +16,8 @@ import { estNiveauPoliceValide, NIVEAU_POLICE_MIN, NIVEAU_POLICE_MAX } from "./N
 export const ACCESSIBILITE_PAR_DEFAUT = Object.freeze({
     police: "Arial",
     pourcentageTexte: 100,
-    espacementTexte: false
+    espacementTexte: false,
+    grandCurseur: false
 });
 
 // Alias historique pour les consommateurs de la configuration typographique.
@@ -35,6 +36,7 @@ export class ParametresInterface {
         pourcentageTexte = TYPOGRAPHIE_PAR_DEFAUT.pourcentageTexte,
         gras = false,
         espacementTexte = TYPOGRAPHIE_PAR_DEFAUT.espacementTexte,
+        grandCurseur = ACCESSIBILITE_PAR_DEFAUT.grandCurseur,
         theme = "blanc",
         positionMenu = "droite",
         tailleBorduresMenu = 1,
@@ -45,6 +47,7 @@ export class ParametresInterface {
         this.pourcentageTexte = pourcentageTexte;
         this.gras = gras;
         this.espacementTexte = espacementTexte;
+        this.grandCurseur = grandCurseur;
         this.theme = theme;
         this.positionMenu = positionMenu;
         this.tailleBorduresMenu = tailleBorduresMenu;
@@ -66,6 +69,8 @@ export class ParametresInterface {
         if (!estPourcentageTexteValide(this.pourcentageTexte)) throw new RangeError("Pourcentage de texte invalide");
 
         if (typeof this.espacementTexte !== "boolean") throw new Error("Espacement du texte invalide.");
+
+        if (typeof this.grandCurseur !== "boolean") throw new Error("Grand curseur invalide.");
 
         if (typeof this.gras !== "boolean") {
             throw new Error("Le paramètre gras doit être un booléen.");
@@ -95,6 +100,7 @@ export class ParametresInterface {
             pourcentageTexte: nouveauxParametres.pourcentageTexte ?? this.pourcentageTexte,
             gras: nouveauxParametres.gras ?? this.gras,
             espacementTexte: nouveauxParametres.espacementTexte ?? this.espacementTexte,
+            grandCurseur: nouveauxParametres.grandCurseur ?? this.grandCurseur,
             theme: nouveauxParametres.theme ?? this.theme,
             positionMenu: nouveauxParametres.positionMenu ?? this.positionMenu,
             tailleBorduresMenu: nouveauxParametres.tailleBorduresMenu ?? this.tailleBorduresMenu,

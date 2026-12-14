@@ -28,12 +28,14 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, toggleAccessUC, changerEspacementTexteUC, changerGrandCurseurUC, serviceCurseurGUI, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.changerPourcentageTexteUC = changerPourcentageTexteUC;
         this.reinitialiserAccessibiliteUC = reinitialiserAccessibiliteUC;
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
+        this.changerGrandCurseurUC = changerGrandCurseurUC;
+        this.serviceCurseurGUI = serviceCurseurGUI;
         this.changerPoliceUC = changerPoliceUC;
         this.chargerPolice = chargerPolice;
         this.synchroniserAncienMenuPolice = synchroniserAncienMenuPolice;
@@ -299,6 +301,28 @@ export class ControleurAccess {
                 this.synchroniserVisibiliteReinitialiser();
             });
         }
+        // Les deux interrupteurs utilisent le même rendu que l’espacement.
+        for (const [nom, cle] of [["AcGrandCurBtn", "interrupteurGrandCurseur"], ["AcLectVoBtn", "interrupteurLectureVocale"]]) {
+            const controle = chercher(nom);
+            if (!controle || this[cle]) continue;
+            const texte = chercher(`${nom}Txt`);
+            if (texte) {
+                texte.text = "";
+                texte.isVisible = false;
+                texte.isHitTestVisible = false;
+                texte.metadata = { ...texte.metadata, texteOriginal: "", nePasAutoFit: true, nePasAccessibilite: true };
+            }
+            this[cle] = new ServiceInterrupteurGUI(controle, constantesInterface.panneauAccessibilite.interrupteur);
+            if (nom === "AcGrandCurBtn") {
+                controle.onPointerClickObservable?.add(() => {
+                    this.changerGrandCurseurUC.executer(this.etatApplication.interface.parametres.grandCurseur !== true);
+                    this.synchroniserInterrupteur(true);
+                    this.synchroniserVisibiliteReinitialiser();
+                });
+            } else {
+                controle.isEnabled = false;
+            }
+        }
         if (this.boutonReinitialiser && !this.survolReinitialiserBranche) {
             this.survolReinitialiserBranche = true;
             this.boutonReinitialiser.onPointerEnterObservable?.add(() => { this.survolReinitialiser = true; this.actualiserFondReinitialiser(); });
@@ -312,6 +336,11 @@ export class ControleurAccess {
             this.etatApplication.interface.parametres.espacementTexte === true,
             this.obtenirThemeActif()?.boutonTexte ?? "#000000", animer,
             this.obtenirThemeActif()?.boutonFond ?? "#FFFFFF");
+        const actif = this.etatApplication.interface.parametres.grandCurseur === true;
+        const theme = this.obtenirThemeActif();
+        this.interrupteurGrandCurseur?.synchroniser(actif, theme?.boutonTexte ?? "#000000", animer, theme?.boutonFond ?? "#FFFFFF");
+        this.interrupteurLectureVocale?.synchroniser(false, theme?.boutonTexte ?? "#000000", false, theme?.boutonFond ?? "#FFFFFF");
+        this.serviceCurseurGUI?.synchroniser(actif);
     }
 
     actualiserFondReinitialiser() {

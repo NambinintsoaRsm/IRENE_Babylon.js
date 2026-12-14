@@ -1,0 +1,8 @@
+/* La priorité CSS évite que les mises à jour inline de Babylon remplacent le curseur.
+   Sans l’attribut, aucun style de curseur n’est imposé. */
+#renderCanvas[data-grand-curseur="true"] {
+    cursor: url("./grandCurseur.png") 5 5, auto !important;
+}
+#renderCanvas[data-grand-curseur="true"][style*="cursor: zoom-in"] {
+    cursor: url("./grandCurseurZoom.png") 24 24, zoom-in !important;
+}
