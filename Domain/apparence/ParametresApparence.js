@@ -7,6 +7,8 @@
  * Utilisation : les Use Cases créent une nouvelle instance via copierAvec(), puis
  * les post-traitements lisent les valeurs présentes dans etatApplication.
  */
+export const FOND_SCENE_PAR_DEFAUT = 0;
+
 export class ParametresApparence {
     constructor({
                     contraste = 1,
@@ -16,7 +18,7 @@ export class ParametresApparence {
                     textureActive = null,
                     textureMotifTaille = 0,
                     materiauActif = null,
-                    fondScene = 0
+                    fondScene = FOND_SCENE_PAR_DEFAUT
                 } = {}) {
         this.contraste = contraste;
         this.luminosite = luminosite;

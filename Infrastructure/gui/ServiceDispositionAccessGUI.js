@@ -431,7 +431,7 @@ export class ServiceDispositionAccessGUI {
         const signature = JSON.stringify([ratio,disponible,panel.height,decalage,largeur.cible,largeur.requise,
             Object.values(m).map(x=>x ? [x.largeur,x.hauteur,x.taille] : null),
             this.textes.map(t=>[t.text,t.fontFamily,t.fontStyle,t.fontWeight,t.metadata?.trackingGrasRatio]),
-            largeursPolice,hauteurPolice,groupe,largeurSwitch,this.hauteurInterrupteur, sections.signature]);
+            largeursPolice,hauteurPolice,groupe,largeurSwitch,this.hauteurInterrupteur, c("AccesReintBtn")?.isVisible, sections.signature]);
         if (signature === this.signature) return;
         this.signature = signature;
         this.fixer(this.panneau,"width",largeur.cible);

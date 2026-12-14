@@ -17,15 +17,24 @@ export const ACCESSIBILITE_PAR_DEFAUT = Object.freeze({
     police: "Arial",
     pourcentageTexte: 100,
     espacementTexte: false,
-    grandCurseur: false
+    grandCurseur: false,
+    theme: "blanc",
+    positionMenu: "droite",
+    tailleBorduresMenu: 1,
+    tailleBorduresBoutons: 1
 });
 
 // Alias historique pour les consommateurs de la configuration typographique.
-export const TYPOGRAPHIE_PAR_DEFAUT = ACCESSIBILITE_PAR_DEFAUT;
+export const TYPOGRAPHIE_PAR_DEFAUT = Object.freeze({
+    police: ACCESSIBILITE_PAR_DEFAUT.police,
+    pourcentageTexte: ACCESSIBILITE_PAR_DEFAUT.pourcentageTexte,
+    espacementTexte: ACCESSIBILITE_PAR_DEFAUT.espacementTexte,
+    grandCurseur: ACCESSIBILITE_PAR_DEFAUT.grandCurseur
+});
 
 /** Une seule liste pour la détection et la réinitialisation. */
 export function accessibiliteModifiee(parametres) {
-    return Object.entries(ACCESSIBILITE_PAR_DEFAUT).some(([cle, valeur]) =>
+    return Object.entries(TYPOGRAPHIE_PAR_DEFAUT).some(([cle, valeur]) =>
         !Object.is(parametres[cle], valeur));
 }
 
@@ -37,10 +46,10 @@ export class ParametresInterface {
         gras = false,
         espacementTexte = TYPOGRAPHIE_PAR_DEFAUT.espacementTexte,
         grandCurseur = ACCESSIBILITE_PAR_DEFAUT.grandCurseur,
-        theme = "blanc",
-        positionMenu = "droite",
-        tailleBorduresMenu = 1,
-        tailleBorduresBoutons = 1
+        theme = ACCESSIBILITE_PAR_DEFAUT.theme,
+        positionMenu = ACCESSIBILITE_PAR_DEFAUT.positionMenu,
+        tailleBorduresMenu = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresMenu,
+        tailleBorduresBoutons = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresBoutons
     } = {}) {
         this.police = police;
         this.taillePolice = taillePolice;

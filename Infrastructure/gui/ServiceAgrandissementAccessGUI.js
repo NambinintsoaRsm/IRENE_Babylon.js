@@ -54,7 +54,8 @@ export class ServiceAgrandissementAccessGUI {
         const total = a+b+c;
         if (!(total > 0 && b > 0)) return;
         const haut = Math.max(a/total, hauteurTitre/hauteurPanneau);
-        const bas = Math.max(c/total, hauteurReset/.7/hauteurPanneau);
+        const bas = this.texture.getControlByName("AccesReintBtn")?.isVisible === false
+            ? 0 : Math.max(c/total, hauteurReset/.7/hauteurPanneau);
         // Conserver au moins 20 % de la hauteur pour le ScrollViewer.
         const limite = Math.max(1,(haut+bas)/.8);
         const lignes = [haut/limite,1-(haut+bas)/limite,bas/limite];

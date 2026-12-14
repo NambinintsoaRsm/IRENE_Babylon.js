@@ -576,6 +576,7 @@ export class ControleurInterface {
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
+            if (this.synchronisationBordures) return;
             const taille = Math.round(valeur);
 
             this.changerBordureBoutonUC.executer(taille);
@@ -603,6 +604,7 @@ export class ControleurInterface {
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
+            if (this.synchronisationBordures) return;
             const taille = Math.round(valeur);
 
             this.changerBordureMenuUC.executer(taille);
@@ -610,6 +612,25 @@ export class ControleurInterface {
 
             this.afficherValeurBordure(texteValeur, taille);
         });
+    }
+
+    /** Synchronisation visuelle uniquement : les valeurs métier sont déjà restaurées. */
+    synchroniserMenuDepuisEtat(controles, nomsMenu, serviceAnimationGUI) {
+        const p = this.etatApplication.interface.parametres;
+        this.synchronisationBordures = true;
+        try {
+            for (const [nomSlider, nomTexte, valeur] of [
+                [nomsMenu.bordureMenuSlider, nomsMenu.bordureMenuValeurTxt, p.tailleBorduresMenu],
+                [nomsMenu.bordureBoutonSlider, nomsMenu.bordureBoutonValeurTxt, p.tailleBorduresBoutons]
+            ]) {
+                const slider = this.obtenir(controles, nomSlider);
+                if (slider && slider.value !== valeur) slider.value = valeur;
+                this.afficherValeurBordure(this.obtenir(controles, nomTexte), valeur);
+            }
+        } finally { this.synchronisationBordures = false; }
+        this.serviceStyleInterfaceGUI.appliquerTheme(this.etatApplication);
+        this.serviceStyleInterfaceGUI.appliquerPositionMenu(this.etatApplication, serviceAnimationGUI);
+        this.serviceControlesSpeciauxGUI?.reappliquerSliderTemperatureApresRendu(this.etatApplication);
     }
 
     brancherReinitialisationMenu(controles, nomsMenu, serviceAnimationGUI) {

@@ -129,14 +129,22 @@ export class ControleurApparence {
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
-            this.appliquerFondScene(valeur, texteValeur);
+            if (!this.synchronisationFondScene) this.appliquerFondScene(valeur, texteValeur);
         });
     }
 
-    appliquerFondScene(valeur, texteValeur) {
+    synchroniserFondSceneDepuisEtat({ slider, texteValeur }) {
+        const valeur = this.etatApplication.apparence.parametres.fondScene;
+        this.synchronisationFondScene = true;
+        try { if (slider && slider.value !== valeur) slider.value = valeur; }
+        finally { this.synchronisationFondScene = false; }
+        this.appliquerFondScene(valeur, texteValeur, false);
+    }
+
+    appliquerFondScene(valeur, texteValeur, modifierEtat = true) {
         const valeurBornee = Math.max(0, Math.min(100, Number(valeur) || 0));
 
-        if (this.etatApplication.apparence?.parametres?.copierAvec) {
+        if (modifierEtat && this.etatApplication.apparence?.parametres?.copierAvec) {
             this.etatApplication.apparence.parametres = this.etatApplication.apparence.parametres.copierAvec({
                 fondScene: valeurBornee
             });

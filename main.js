@@ -1,4 +1,4 @@
-import { ReinitialiserAccessibiliteUC } from "./UseCases/interfaceUseCases/ReinitialiserAccessibiliteUC.js";
+import { ReinitialiserAccessibiliteGlobaleUC } from "./UseCases/interfaceUseCases/ReinitialiserAccessibiliteGlobaleUC.js";
 import { ChangerPourcentageTexteUC } from "./UseCases/interfaceUseCases/ChangerPourcentageTexteUC.js";
 import { configurationBorduresGUI } from "./Configuration/configurationBorduresGUI.js";
 /**
@@ -1180,7 +1180,15 @@ async function main() {
     const controleurAccess = new ControleurAccess({
         etatApplication,
         changerPourcentageTexteUC: new ChangerPourcentageTexteUC(etatApplication),
-        reinitialiserAccessibiliteUC: new ReinitialiserAccessibiliteUC(etatApplication),
+        reinitialiserAccessibiliteUC: new ReinitialiserAccessibiliteGlobaleUC(etatApplication),
+        synchroniserPreferencesRestaurees: () => {
+            const c = etatApplication.gui.controles;
+            controleurInterface.synchroniserMenuDepuisEtat(c, NOMS_GUI.menuReglages, serviceAnimationGUI);
+            controleurApparence.synchroniserFondSceneDepuisEtat({
+                slider: obtenir(c, NOMS_GUI.apparence.themeSceneSlider),
+                texteValeur: obtenir(c, NOMS_GUI.apparence.themeSceneValeurTxt)
+            });
+        },
         changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
         changerGrandCurseurUC: new ChangerGrandCurseurUC(etatApplication),
         serviceCurseurGUI: new ServiceCurseurGUI(canvas),

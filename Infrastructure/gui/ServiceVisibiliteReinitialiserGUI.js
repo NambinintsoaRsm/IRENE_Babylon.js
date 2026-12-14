@@ -1,6 +1,4 @@
-/** Fondu local, sans changement de grille ni de géométrie.
- * Le bouton reste dans le layout pour que Babylon puisse mesurer son texte relatif.
- */
+/** Fondu local ; la ligne est libérée à la fin de la disparition. */
 export class ServiceVisibiliteReinitialiserGUI {
     constructor({ bouton, dureeMs = 200 }) {
         Object.assign(this, { bouton, dureeMs });
@@ -23,11 +21,12 @@ export class ServiceVisibiliteReinitialiserGUI {
         const fin = visible ? 1 : 0;
         const terminer = () => {
             b.alpha = fin;
+            b.isVisible = visible;
             b.isHitTestVisible = visible;
             b.isEnabled = visible;
             this.animation = null;
         };
-        // Toujours garder la ligne et le bouton dans le layout, même alpha=0.
+        // Garder la ligne pendant le fondu uniquement.
         b.alpha = depart;
         b.isVisible = true;
         b.isHitTestVisible = false;

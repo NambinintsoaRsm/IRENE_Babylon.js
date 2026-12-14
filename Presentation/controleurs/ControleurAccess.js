@@ -1,6 +1,6 @@
 import { ServiceClicExterieurGUI } from "../../Infrastructure/gui/ServiceClicExterieurGUI.js";
 import { lireDispositionAccessGUI } from "../../Configuration/configurationDispositionAccessGUI.js";
-import { accessibiliteModifiee } from "../../Domain/interface/ParametresInterface.js";
+import { accessibiliteGlobaleModifiee } from "../../Domain/interface/PolitiqueReinitialisationAccessibilite.js";
 import { ServiceVisibiliteReinitialiserGUI } from "../../Infrastructure/gui/ServiceVisibiliteReinitialiserGUI.js";
 import { PALIERS_TEXTE, prochainPourcentageTexte } from "../../Domain/interface/PourcentageTexte.js";
 import { ServiceAgrandissementAccessGUI } from "../../Infrastructure/gui/ServiceAgrandissementAccessGUI.js";
@@ -28,10 +28,11 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, toggleAccessUC, changerEspacementTexteUC, changerGrandCurseurUC, serviceCurseurGUI, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, synchroniserPreferencesRestaurees, toggleAccessUC, changerEspacementTexteUC, changerGrandCurseurUC, serviceCurseurGUI, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.changerPourcentageTexteUC = changerPourcentageTexteUC;
         this.reinitialiserAccessibiliteUC = reinitialiserAccessibiliteUC;
+        this.synchroniserPreferencesRestaurees = synchroniserPreferencesRestaurees;
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
         this.changerGrandCurseurUC = changerGrandCurseurUC;
@@ -154,7 +155,7 @@ export class ControleurAccess {
         }
         const reset = this.trouverEnfantParNom(this.panneau, "AccesReintBtn");
         reset?.onPointerClickObservable?.add(() => {
-            if (accessibiliteModifiee(this.etatApplication.interface.parametres)) {
+            if (accessibiliteGlobaleModifiee(this.etatApplication.interface.parametres, this.etatApplication.apparence.parametres)) {
                 this.reinitialiserAccessibilite();
             }
         });
@@ -176,8 +177,9 @@ export class ControleurAccess {
         if (zoomEnCours) serviceTexte?.figerPourcentageVisuel?.(avant.pourcentageTexte);
         else serviceTexte?.libererPourcentageVisuel?.();
 
+        this.synchroniserPreferencesRestaurees?.();
         this.synchroniserAncienMenuPolice?.();
-        this.synchroniserChoixPolice(true);
+        this.synchroniserChoixPolice(true, true);
         this.synchroniserInterrupteur(true);
         this.forcerRafraichissementTexteApresToggle();
         this.synchroniserPourcentage(true);
@@ -359,7 +361,7 @@ export class ControleurAccess {
 
     synchroniserVisibiliteReinitialiser() {
         this.visibiliteReinitialiser?.synchroniser(
-            accessibiliteModifiee(this.etatApplication.interface.parametres),
+            accessibiliteGlobaleModifiee(this.etatApplication.interface.parametres, this.etatApplication.apparence.parametres),
             this.panneau?.isVisible === true);
     }
 
