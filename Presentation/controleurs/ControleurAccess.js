@@ -1,3 +1,4 @@
+import { ServiceClicExterieurGUI } from "../../Infrastructure/gui/ServiceClicExterieurGUI.js";
 import { lireDispositionAccessGUI } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { accessibiliteModifiee } from "../../Domain/interface/ParametresInterface.js";
 import { ServiceVisibiliteReinitialiserGUI } from "../../Infrastructure/gui/ServiceVisibiliteReinitialiserGUI.js";
@@ -71,6 +72,16 @@ export class ControleurAccess {
         // Le GUI Editor peut exporter le panneau ouvert : le démarrage doit
         // toujours partir d'un panneau fermé, avant le suivi du menu principal.
         this.fermerPanneau();
+        this.clicExterieur?.detruire();
+        if (this.panneau && this.etatApplication.canvas && this.etatApplication.gui.advancedTexture) {
+            this.clicExterieur = new ServiceClicExterieurGUI({
+                canvas: this.etatApplication.canvas,
+                texture: this.etatApplication.gui.advancedTexture,
+                panneau: this.panneau,
+                fermer: () => this.fermerPanneau(),
+                sceneGUI: this.etatApplication.scenes?.sceneGUI
+            });
+        }
         this.caseBtn = this.obtenir(noms.caseBtn) ?? this.obtenir("AccessCheckBtn");
         this.caseTxt = this.obtenir(noms.caseTxt) ?? this.obtenir("AccessCheckBtnTxt") ?? this.trouverPremierTextBlock(this.caseBtn);
         this.titre = this.obtenir(noms.titre) ?? this.obtenir("AccesTitle");

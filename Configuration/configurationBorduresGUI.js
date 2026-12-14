@@ -20,8 +20,12 @@ export const configurationBorduresGUI = Object.freeze({
         FermBtn: 0
     }),
 
+    separationMenu: "MainMenuSeparationInterieure",
+
     sansBordure: Object.freeze([
-        "AccessMainScroll"
+        "AccessMainScroll",
+        "MainMenuRect",
+        "MainMenuSeparationInterieure"
     ]),
 
     boutonsExclus: Object.freeze([

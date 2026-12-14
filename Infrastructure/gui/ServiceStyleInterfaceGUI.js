@@ -7,6 +7,7 @@
  * Utilisation : ControleurInterface et ControleurProfil rappellent ce service après
  * toute modification de thème ou restauration de profil.
  */
+import { ServiceBordureLateraleGUI } from "./ServiceBordureLateraleGUI.js";
 import { constantesInterface, obtenirThemeInterface } from "../../Configuration/constantesInterface.js";
 import { couleurCurseurFond } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { ThemeInterface } from "../../Domain/interface/ThemeInterface.js";
@@ -25,6 +26,7 @@ import { peutModifierBordureBouton, peutModifierBordureRectangle } from "../../D
  * - position gauche / droite de tous les panneaux.
  */
 export class ServiceStyleInterfaceGUI {
+    bordureLaterale = new ServiceBordureLateraleGUI();
     appliquerTheme(etatApplication) {
         const themeActif = etatApplication.interface.parametres.theme;
         const theme = obtenirThemeInterface(themeActif);
@@ -82,6 +84,7 @@ export class ServiceStyleInterfaceGUI {
                 controle._markAsDirty?.();
             }
         }
+        this.bordureLaterale.synchroniser(etatApplication, theme.bordure);
         advancedTexture.markAsDirty();
 
         return theme;
@@ -792,6 +795,7 @@ export class ServiceStyleInterfaceGUI {
             }
         });
 
+        this.bordureLaterale.synchroniser(etatApplication, obtenirThemeInterface(etatApplication.interface.parametres.theme).bordure, taille);
         advancedTexture.markAsDirty();
     }
 
@@ -889,6 +893,7 @@ export class ServiceStyleInterfaceGUI {
             animer: false
         });
 
+        this.bordureLaterale.synchroniser(etatApplication, obtenirThemeInterface(etatApplication.interface.parametres.theme).bordure);
         etatApplication.gui.advancedTexture?.markAsDirty();
     }
 
