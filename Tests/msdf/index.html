@@ -1,0 +1,6 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparaison Tiresias — MSDF</title>
+<style>body{font:16px system-ui;margin:24px;color:#20242a;background:#f4f5f7}h1{font-size:24px}button,select{font:inherit;padding:5px}#zone{overflow:auto;background:white;border:1px solid #bbb;max-width:100%}#renderCanvas{display:block;touch-action:none}#etat{white-space:pre-wrap} .outils{display:flex;gap:16px;flex-wrap:wrap;margin:15px 0}</style>
+<script src="https://cdn.babylonjs.com/babylon.js"></script><script src="https://cdn.babylonjs.com/gui/babylon.gui.min.js"></script></head><body>
+<h1>Comparaison de rendu — Tiresias Regular</h1><p>Trois moteurs, même police et même taille en pixels logiques. Défilement horizontal si nécessaire.</p>
+<div class="outils"><label>Texte <select id="texte"></select></label><label>Zoom <select id="zoom"><option value="1">100 %</option><option value="2">200 %</option></select></label><label>Tracking MSDF <select id="tracking"><option value="0">0 %</option><option value="0.02">2 %</option></select></label><label><input id="gras" type="checkbox"> Gras expérimental</label></div>
+<p id="etat" role="status">Chargement…</p><div id="zone"><canvas id="renderCanvas"></canvas></div><script type="module" src="main.js"></script></body></html>
