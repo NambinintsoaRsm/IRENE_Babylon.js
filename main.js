@@ -1,4 +1,4 @@
-import { ReinitialiserTypographieUC } from "./UseCases/interfaceUseCases/ReinitialiserTypographieUC.js";
+import { ReinitialiserAccessibiliteUC } from "./UseCases/interfaceUseCases/ReinitialiserAccessibiliteUC.js";
 import { ChangerPourcentageTexteUC } from "./UseCases/interfaceUseCases/ChangerPourcentageTexteUC.js";
 import { configurationBorduresGUI } from "./Configuration/configurationBorduresGUI.js";
 /**
@@ -1177,7 +1177,7 @@ async function main() {
     const controleurAccess = new ControleurAccess({
         etatApplication,
         changerPourcentageTexteUC: new ChangerPourcentageTexteUC(etatApplication),
-        reinitialiserTypographieUC: new ReinitialiserTypographieUC(etatApplication),
+        reinitialiserAccessibiliteUC: new ReinitialiserAccessibiliteUC(etatApplication),
         changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
         changerPoliceUC,
         chargerPolice: police => controleurInterface.chargerPoliceSiPossible(police),

@@ -1,3 +1,5 @@
+import { accessibiliteModifiee } from "../../Domain/interface/ParametresInterface.js";
+import { ServiceVisibiliteReinitialiserGUI } from "../../Infrastructure/gui/ServiceVisibiliteReinitialiserGUI.js";
 import { PALIERS_TEXTE, prochainPourcentageTexte } from "../../Domain/interface/PourcentageTexte.js";
 import { ServiceAgrandissementAccessGUI } from "../../Infrastructure/gui/ServiceAgrandissementAccessGUI.js";
 import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
@@ -24,10 +26,10 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserTypographieUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, toggleAccessUC, changerEspacementTexteUC, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.changerPourcentageTexteUC = changerPourcentageTexteUC;
-        this.reinitialiserTypographieUC = reinitialiserTypographieUC;
+        this.reinitialiserAccessibiliteUC = reinitialiserAccessibiliteUC;
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
         this.changerPoliceUC = changerPoliceUC;
@@ -137,16 +139,20 @@ export class ControleurAccess {
             });
         }
         const reset = this.trouverEnfantParNom(this.panneau, "AccesReintBtn");
-        reset?.onPointerClickObservable?.add(() => this.reinitialiserTypographie());
+        reset?.onPointerClickObservable?.add(() => {
+            if (accessibiliteModifiee(this.etatApplication.interface.parametres)) {
+                this.reinitialiserAccessibilite();
+            }
+        });
         this.pourcentageAffiche = 100;
     }
 
-    reinitialiserTypographie() {
+    reinitialiserAccessibilite() {
         // Invalider un choix de police dont le chargement est encore en cours,
         // même si la police métier était déjà Arial avant le clic.
         ++this.numeroChoixPolice;
         const avant = this.etatApplication.interface.parametres;
-        const p = this.reinitialiserTypographieUC.executer();
+        const p = this.reinitialiserAccessibiliteUC.executer();
         const serviceTexte = this.etatApplication.services?.texteGUI;
         const zoomEnCours = this.agrandissement && (
             this.pourcentageAffiche !== p.pourcentageTexte || this.agrandissement.animation != null
@@ -161,12 +167,14 @@ export class ControleurAccess {
         this.synchroniserInterrupteur(true);
         this.forcerRafraichissementTexteApresToggle();
         this.synchroniserPourcentage(true);
+        this.synchroniserVisibiliteReinitialiser();
         return p;
     }
 
     reglerPourcentage(pourcentage, animer = false) {
         this.changerPourcentageTexteUC.executer(pourcentage);
         this.synchroniserPourcentage(animer);
+        this.synchroniserVisibiliteReinitialiser();
         return pourcentage;
     }
 
@@ -226,6 +234,7 @@ export class ControleurAccess {
                 this.synchroniserAncienMenuPolice?.();
                 this.forcerRafraichissementTexteApresToggle();
                 this.synchroniserChoixPolice(true);
+                this.synchroniserVisibiliteReinitialiser();
             } catch (erreur) { console.warn("[Accessibilité] Police non appliquée", erreur); }
         });
         // Précharger les quatre aperçus, sans changer le réglage utilisateur.
@@ -236,6 +245,12 @@ export class ControleurAccess {
         }
         this.croixPanneau = chercher(configurationIconesGUI.croixAccessibilite.nom);
         this.boutonReinitialiser = chercher("AccesReintBtn");
+        if (this.boutonReinitialiser && !this.visibiliteReinitialiser) {
+            this.visibiliteReinitialiser = new ServiceVisibiliteReinitialiserGUI({
+                bouton: this.boutonReinitialiser,
+                dureeMs: constantesInterface.panneauAccessibilite.agrandissement.dureeMs
+            });
+        }
         const bouton = chercher("AcEspaTextBtn");
         if (bouton && !this.interrupteurEspacement) {
             const texte = chercher("AcEspaTextBtnTxt");
@@ -271,6 +286,7 @@ export class ControleurAccess {
                 this.changerEspacementTexteUC.executer(actif);
                 this.synchroniserInterrupteur(true);
                 this.forcerRafraichissementTexteApresToggle();
+                this.synchroniserVisibiliteReinitialiser();
             });
         }
         if (this.boutonReinitialiser && !this.survolReinitialiserBranche) {
@@ -302,7 +318,14 @@ export class ControleurAccess {
         this.selectionPolice.synchroniser(p.police, this.obtenirThemeActif(), p.tailleBorduresBoutons, animer, forcer);
     }
 
+    synchroniserVisibiliteReinitialiser() {
+        this.visibiliteReinitialiser?.synchroniser(
+            accessibiliteModifiee(this.etatApplication.interface.parametres),
+            this.panneau?.isVisible === true);
+    }
+
     synchroniserNouveauxControles() {
+        this.synchroniserVisibiliteReinitialiser();
         this.synchroniserPourcentage();
         this.synchroniserChoixPolice(false, true);
         if (this.croixPanneau && this.boutonRetour) {
@@ -524,6 +547,7 @@ export class ControleurAccess {
         this._themeObserve = this.cleEtatCouleurIcone();
 
         this._observateurThemeIcone = observable.add(() => {
+            this.synchroniserVisibiliteReinitialiser();
             // Surveillance volontairement légère : un contrôle toutes les 8 frames.
             this._compteurSurveillanceIcone = (this._compteurSurveillanceIcone + 1) % 8;
             if (this._compteurSurveillanceIcone !== 0) return;

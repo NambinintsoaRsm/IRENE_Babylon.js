@@ -16,7 +16,7 @@ export class ServiceDispositionAccessGUI {
         this.interrupteur = interrupteur;
         this.ctx = document.createElement("canvas").getContext("2d");
         this.trouver = n => this.texture.getControlByName(n);
-        this.noms = ["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcScrToGrTopTxtBot", "AcPoliCaraTxt", "AcValTxt", "AccesReintBtnTxt"];
+        this.noms = ["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcPoliCaraTxt", "AcValTxt", "AccesReintBtnTxt"];
         this.textes = this.noms.map(this.trouver).filter(Boolean);
         this.ref = new Map(agrandissement.references.map(({c,props}) => [c.name, props]));
         this.top = this.trouver("AcScrToGrTopGrid");
@@ -36,6 +36,8 @@ export class ServiceDispositionAccessGUI {
         // pour contrôler précisément les positions, en gardant les instances des boutons.
         const G = BABYLON.GUI;
         const gauche = this.trouver("AcScrToGrTopStPanLeft"), droite = this.trouver("AcScrToGrTopStPanRight");
+        this.zonePolices = this.trouver("AcPoliCaraGrid");
+        if (!this.zonePolices || this.noms.some(n => !this.trouver(n))) return;
         if (this.top?.addControl && gauche?.removeControl && droite?.removeControl) {
             this.zoneTaille = new G.Container("AcTailleDispositionDynamique");
             this.zoneTaille.width = "100%";
@@ -54,20 +56,6 @@ export class ServiceDispositionAccessGUI {
                 groupe.isVisible = false;
             }
         }
-        const polices = this.trouver("AcPoliCaraStaPan");
-        if (polices?.addControl && polices.removeControl) {
-            this.zonePolices = new G.Container("AcPolicesDispositionDynamique");
-            this.zonePolices.width = "1px";
-            this.zonePolices.height = "1px";
-            this.zonePolices.isPointerBlocker = false;
-            for (const enfant of [...polices.children]) {
-                polices.removeControl(enfant);
-                this.zonePolices.addControl(enfant);
-                enfant.horizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
-                enfant.verticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
-            }
-            polices.addControl(this.zonePolices);
-        }
         // Avant la mise en page/rendu de la texture : aucune image ne doit
         // afficher les positions de référence à la place des positions calculées.
         this.obsAvant = (this.texture.onBeginLayoutObservable ?? this.texture.onBeginRenderObservable)?.add(() => this.actualiser());
@@ -81,11 +69,11 @@ export class ServiceDispositionAccessGUI {
         if (!this.zoneTaille || !this.zonePolices || !this.ctx) return false;
         const n = c.name;
         if (this.noms.includes(n) && ["width", "height"].includes(prop)) return true;
-        if (["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcScrToGrTopTxtBot", "AcValTxt", "AcMinusBtn", "AcPlusBtn"].includes(n)) {
+        if (["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcValTxt", "AcMinusBtn", "AcPlusBtn"].includes(n)) {
             if (prop === "left" || (prop === "top" && n !== "AccesTitle")) return true;
         }
-        if (/^AcPoliCaraBtn[123]?$/.test(n)) return ["width", "height", "left", "top"].includes(prop);
-        return n === "AcPoliCaraStaPan" && ["width", "height"].includes(prop);
+        if (/^AcPoliCaraBtn[123]?$/.test(n)) return ["width", "height"].includes(prop);
+        return n === "AcPoliCaraGrid" && ["width", "height"].includes(prop);
     }
     mesurer(t, texte = t?.text ?? "") {
         if (!t) return null;
@@ -151,7 +139,8 @@ export class ServiceDispositionAccessGUI {
         if (!(panel?.width > 0 && panel.height > 0 && disponible > 0)) return;
         const c = this.trouver;
         const m = Object.fromEntries(this.textes.map(t => [t.name, this.mesurer(t)]));
-        if (this.noms.some(n => !m[n])) return;
+        // La mesure du bouton Réinitialiser ne doit jamais bloquer le panneau.
+        if (this.noms.some(n => n !== "AccesReintBtnTxt" && !m[n])) return;
         const f = this.a.facteur, ratio = Number(this.texture.idealRatio) || 1;
         const espace = Math.max(4, 8*f*ratio);
         const marge = Math.max(espace, this.base("AccesTitle","left"));
@@ -162,8 +151,8 @@ export class ServiceDispositionAccessGUI {
         const largeurMoins = this.base("AcMinusBtn","width",50), largeurPlus = this.base("AcPlusBtn","width",50);
         const valeur = Math.max(this.base("AcValTxt","width",70), m.AcValTxt.largeur, this.mesurer(c("AcValTxt"), "200 %")?.largeur || 0);
         const groupe = largeurMoins + largeurPlus + valeur + 2*espace;
-        const libelles = ["AcScrToGrTopTxtTop","AcScrToGrTopTxtMid","AcScrToGrTopTxtBot"];
-        const largeurLibelles = Math.max(...libelles.map(n => m[n].largeur));
+        const libelles = ["AcScrToGrTopTxtTop","AcScrToGrTopTxtMid"];
+        const largeurLibelles = m.AcScrToGrTopTxtMid.largeur;
         const police = ["AcPoliCaraBtn","AcPoliCaraBtn1","AcPoliCaraBtn2","AcPoliCaraBtn3"];
         const largeursPolice = police.map(n => Math.max(this.base(n,"width",80),this.mesurer(c(n)?.textBlock ?? c(`${n}RectTxt`))?.largeur || 0));
         const hauteurPolice = police.map(n => Math.max(this.base(n,"height",60),this.mesurer(c(n)?.textBlock ?? c(`${n}RectTxt`))?.hauteur || 0));
@@ -176,14 +165,15 @@ export class ServiceDispositionAccessGUI {
         const largeur = calculerLargeurAccess({ proportionnelle, maximum, minimums: [
             (m.AccesTitle.largeur + marge + largeurCroix + 4*espace)/.96,
             largeurLibelles + groupe + 5*espace + barre,
+            m.AcScrToGrTopTxtTop.largeur + 4*espace + barre,
             m.AcPoliCaraTxt.largeur + marge + barre + 2*espace,
-            largeursPolice.reduce((a,b)=>a+b,0) + 5*espace + marge + barre,
+            2*Math.max(...largeursPolice) + 3*espace + marge + barre,
             largeurSwitch + marge + barre + 2*espace,
-            (m.AccesReintBtnTxt.largeur + 2*espace)/.95
+            m.AccesReintBtnTxt ? (m.AccesReintBtnTxt.largeur + 2*espace)/.95 : 0
         ]});
         // Signature indépendante de la largeur actuelle : pas de boucle de croissance.
         const signature = JSON.stringify([f,ratio,disponible,panel.height,decalage,largeur.cible,largeur.requise,
-            Object.values(m).map(x=>[x.largeur,x.hauteur,x.taille]),
+            Object.values(m).map(x=>x ? [x.largeur,x.hauteur,x.taille] : null),
             this.textes.map(t=>[t.text,t.fontFamily,t.fontStyle,t.fontWeight,t.metadata?.trackingGrasRatio]),
             largeursPolice,hauteurPolice,groupe,largeurSwitch]);
         if (signature === this.signature) return;
@@ -204,9 +194,10 @@ export class ServiceDispositionAccessGUI {
         const hauteurGroupe = groupeSurDeuxLignes ? hBoutons+hValeur+espace : hBoutons;
         for (const n of libelles) {
             const t = c(n);
-            const h = this.ajusterTexte(t,m[n],largeurGauche);
+            const milieu = n === "AcScrToGrTopTxtMid";
+            const h = this.ajusterTexte(t,m[n],milieu ? largeurGauche : disponibleCorps-espace);
             this.fixer(t,"left",espace);
-            this.fixer(t,"top",haut);
+            this.fixer(t,"top",milieu && enLigne ? haut+Math.max(0,(hauteurGroupe-h)/2) : haut);
             if (n === "AcScrToGrTopTxtMid") {
                 hautGroupe = enLigne ? haut+Math.max(0,(h-hauteurGroupe)/2) : haut+h+espace;
                 haut += enLigne ? Math.max(h,hauteurGroupe) : h+espace+hauteurGroupe;
@@ -215,38 +206,36 @@ export class ServiceDispositionAccessGUI {
         }
         const xGroupe = enLigne ? largeurGauche+2*espace : espace;
         this.fixer(c("AcMinusBtn"),"left",xGroupe);
-        this.fixer(c("AcMinusBtn"),"top",hautGroupe);
+        this.fixer(c("AcMinusBtn"),"top",hautGroupe+Math.max(0,(hBoutons-this.base("AcMinusBtn","height",50))/2));
         // Si les trois contrôles ne tiennent pas, garder +/- sur une ligne et
         // le pourcentage entier en dessous. Pas de réduction de police.
         this.fixer(c("AcPlusBtn"),"left",groupeSurDeuxLignes ? xGroupe+largeurMoins+espace : xGroupe+largeurMoins+valeur+2*espace);
-        this.fixer(c("AcPlusBtn"),"top",hautGroupe);
+        this.fixer(c("AcPlusBtn"),"top",hautGroupe+Math.max(0,(hBoutons-this.base("AcPlusBtn","height",50))/2));
         this.fixer(c("AcValTxt"),"width",valeur);
         this.fixer(c("AcValTxt"),"height",hValeur);
         this.fixer(c("AcValTxt"),"left",groupeSurDeuxLignes ? xGroupe : xGroupe+largeurMoins+espace);
         this.fixer(c("AcValTxt"),"top",groupeSurDeuxLignes ? hautGroupe+hBoutons+espace : hautGroupe+Math.max(0,(hBoutons-hValeur)/2));
         const hLibellePolice = this.ajusterTexte(c("AcPoliCaraTxt"),m.AcPoliCaraTxt,Math.max(1,disponibleCorps-marge));
-        let x=0, y=0, hLigne=0;
-        const largeurZone = Math.max(1,disponibleCorps-marge);
+        // Garder les cellules et les alignements du GUI, y compris les deux lignes.
+        const largeurZone = Math.max(1, Math.min(disponibleCorps-marge,
+            Math.max(disponibleCorps*.60, 2*Math.max(...largeursPolice)+2*espace)));
+        const hApercus = 2*(Math.max(...hauteurPolice)+espace);
         police.forEach((n,i)=>{
             const b=c(n);
-            if (x>0 && x+largeursPolice[i]>largeurZone) { y+=hLigne+espace; x=0; hLigne=0; }
-            this.fixer(b,"width",largeursPolice[i]);this.fixer(b,"height",hauteurPolice[i]);
-            this.fixer(b,"left",x);this.fixer(b,"top",y);
-            x+=largeursPolice[i]+espace; hLigne=Math.max(hLigne,hauteurPolice[i]);
+            this.fixer(b,"width",largeursPolice[i]);
+            this.fixer(b,"height",hauteurPolice[i]);
         });
-        const hApercus = y+hLigne;
-        this.fixer(c("AcPoliCaraStaPan"),"width",largeurZone);
-        this.fixer(c("AcPoliCaraStaPan"),"height",hApercus+espace);
         this.fixer(this.zonePolices,"width",largeurZone);
-        this.fixer(this.zonePolices,"height",hApercus+espace);
-        const hPolice = (hLibellePolice+hApercus+4*espace)/.9;
-        const hReset = this.ajusterTexte(c("AccesReintBtnTxt"),m.AccesReintBtnTxt,Math.max(1,largeur.cible*.95-2*espace)) + 2*espace;
+        this.fixer(this.zonePolices,"height",hApercus);
+        const hPolice = (hLibellePolice+hApercus+2*espace)/.9;
+        // En l’absence de mesure, reserverDisposition conserve la ligne de référence.
+        const hReset = m.AccesReintBtnTxt ? this.ajusterTexte(c("AccesReintBtnTxt"),m.AccesReintBtnTxt,Math.max(1,largeur.cible*.95-2*espace)) + 2*espace : 0;
         // Réserver la hauteur dans les mêmes grilles que le redimensionnement de phase 1.
         this.a.reserverDisposition({ hauteurTitre: Math.max(hTitre,Number(croix?.heightInPixels)||0)+2*espace,
             hauteurReset:hReset, hauteurCorps:Math.max(haut/this.proportionTop,hPolice/this.proportionPolices), hauteurPanneau:panel.height });
         this.interrupteur?.()?.invaliderMesures?.();
         this.diagnostic = { ...largeur, largeurLibelles, largeurGroupe:groupe, hauteurTitre:hTitre,
-            retourLigneCommandes: !enLigne, retourLignePolices: y>0, manquePlaceBoutons: Math.max(largeurMoins+largeurPlus+espace,valeur,...largeursPolice) > disponibleCorps-espace };
+            retourLigneCommandes: !enLigne, retourLignePolices: true, manquePlaceBoutons: Math.max(largeurMoins+largeurPlus+espace,valeur,...largeursPolice) > disponibleCorps-espace };
         this.texture.markAsDirty?.();
     }
 }

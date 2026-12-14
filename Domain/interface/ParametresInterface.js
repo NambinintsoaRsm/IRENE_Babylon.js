@@ -13,11 +13,20 @@ import { estThemeInterfaceValide } from "./ThemeInterface.js";
 import { estNiveauPoliceValide, NIVEAU_POLICE_MIN, NIVEAU_POLICE_MAX } from "./NiveauPolice.js";
 
 // Préférences réinitialisables depuis le panneau d’accessibilité.
-export const TYPOGRAPHIE_PAR_DEFAUT = Object.freeze({
+export const ACCESSIBILITE_PAR_DEFAUT = Object.freeze({
     police: "Arial",
     pourcentageTexte: 100,
     espacementTexte: false
 });
+
+// Alias historique pour les consommateurs de la configuration typographique.
+export const TYPOGRAPHIE_PAR_DEFAUT = ACCESSIBILITE_PAR_DEFAUT;
+
+/** Une seule liste pour la détection et la réinitialisation. */
+export function accessibiliteModifiee(parametres) {
+    return Object.entries(ACCESSIBILITE_PAR_DEFAUT).some(([cle, valeur]) =>
+        !Object.is(parametres[cle], valeur));
+}
 
 export class ParametresInterface {
     constructor({
