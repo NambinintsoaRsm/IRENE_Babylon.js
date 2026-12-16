@@ -29,13 +29,11 @@ export class ControleurLumiere {
         this.serviceLumiereBabylon.initialiser?.(this.etatApplication.scenes.scene3D);
 
         this.brancherIntensite({
-            slider: this.obtenir("LumIntSlider"),
-            texteValeur: this.obtenir("LumIntValTxt")
+            slider: this.obtenir("LumIntSlider")
         });
 
         this.brancherTemperature({
-            slider: this.obtenir("LumTempSlider"),
-            texteValeur: this.obtenir("LumTempValTxt")
+            slider: this.obtenir("LumTempSlider")
         });
 
         this.brancherTypeLumiereSwitch({
@@ -57,7 +55,7 @@ export class ControleurLumiere {
         this.brancherPauseLumiereTournanteParEspace();
     }
 
-    brancherIntensite({ slider, texteValeur }) {
+    brancherIntensite({ slider }) {
         if (!slider) return;
 
         slider.minimum = constantesLumiere.intensite.minimum;
@@ -74,7 +72,7 @@ export class ControleurLumiere {
         });
     }
 
-    brancherTemperature({ slider, texteValeur }) {
+    brancherTemperature({ slider }) {
         if (!slider) return;
 
         slider.minimum = constantesLumiere.temperature.minimum;

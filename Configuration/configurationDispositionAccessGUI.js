@@ -1,7 +1,7 @@
 // Valeurs de compatibilité pour les anciens exports. Le nouvel export GUI est prioritaire.
 export const configurationDispositionAccessGUI = Object.freeze({
     marge: 12, titreTaille: 10, tailleCommandes: 12, commandes: 8,
-    taillePolice: 20, policeApercus: 12, colonnesPolice: 12,
+    taillePolice: 30, policeApercus: 12, colonnesPolice: 12,
     rangeesPolice: 10, policeEspacement: 20, interrupteur: 12, bas: 12, nouveauxGroupes: 12, margeBouton: 10, facteurMaxSliders: 1.4, facteurMaxCouleurs: 1.4
 });
 

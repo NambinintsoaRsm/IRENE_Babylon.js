@@ -48,7 +48,6 @@ export class ControleurContours {
 
         this.boutonSilhouette = null;
         this.sliderEpaisseur = null;
-        this.texteEpaisseur = null;
         this.promesseCouleurAdaptative = null;
     }
 
@@ -93,11 +92,10 @@ export class ControleurContours {
         this.mettreAJourBoutonSilhouette();
     }
 
-    brancherSliderEpaisseur({ slider, texteValeur = null }) {
+    brancherSliderEpaisseur({ slider }) {
         if (!slider) return;
 
         this.sliderEpaisseur = slider;
-        this.texteEpaisseur = texteValeur;
 
         const configuration = constantesContours.epaisseurSlider;
         slider.minimum = configuration.min;
@@ -107,10 +105,6 @@ export class ControleurContours {
         const valeurInitiale = this.obtenirEpaisseurAfficheeDepuisEtat();
         slider.value = valeurInitiale;
 
-        if (texteValeur) {
-            texteValeur.metadata = { ...(texteValeur.metadata ?? {}), texteDynamique: true };
-            texteValeur.text = String(valeurInitiale);
-        }
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
@@ -121,10 +115,6 @@ export class ControleurContours {
 
             this.changerEpaisseurContourUC.executer(epaisseur);
 
-            if (texteValeur) {
-                texteValeur.text = String(epaisseur);
-                texteValeur._markAsDirty?.();
-            }
 
             if (this.estSilhouetteActive()) {
                 this.postTraitSilhouette?.appliquer?.(this.etatApplication);
@@ -343,10 +333,6 @@ export class ControleurContours {
             this.sliderEpaisseur._markAsDirty?.();
         }
 
-        if (this.texteEpaisseur) {
-            this.texteEpaisseur.text = String(epaisseur);
-            this.texteEpaisseur._markAsDirty?.();
-        }
     }
 
     mettreAJourBoutonSilhouette() {

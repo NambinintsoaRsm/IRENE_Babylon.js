@@ -124,12 +124,11 @@ export class ServiceDispositionAccessGUI {
             position: c("MenuGridPosi")?.getColumnDefinition?.(0)?.value ?? .52,
             bordures: fraction(c("MenuBordGrid"),"width",.75),
             decalageBordures: fraction(c("BdTaiMenuTxt"),"left",.045),
-            decalageValeur: Math.abs(fraction(c("BdTaiMenValTxt"),"left",-.05)),
             couleursMarge: lireReferencePx(libelleCouleurs,"left",8.88)
         };
         const defs = [
             [milieu, [[c("AcScrMiGrTitle")], [libelleCouleurs,c("BlancBtn"),c("GrisBtn"),c("GrisFoncBtn"),c("NoirBtn")],
-                [c("MenuTailleBordTxt"),c("BdTaiMenuTxt"),c("BdTaiMenuSli"),c("BdTaiMenValTxt"),c("BdTaiBoutonTxt"),c("BdTaiBoutonSli"),c("BdTaiBouValTxt")],
+                [c("MenuTailleBordTxt"),c("BdTaiMenuTxt"),c("BdTaiMenuSli"),c("BdTaiBoutonTxt"),c("BdTaiBoutonSli")],
                 [c("PositionMenuTxt"),c("GaucheBtn"),c("DroitBtn")], [c("CoulFonTxt"),c("ThmSlider")]]],
             [bas, [[c("AcScrBoGrTitle")],[c("AcGrandCurTxt"),c("AcGrandCurBtn")],[c("AcLectVoTxt"),c("AcLectVoBtn")]]]
         ];
@@ -149,7 +148,7 @@ export class ServiceDispositionAccessGUI {
                     x.verticalAlignment=G.Control.VERTICAL_ALIGNMENT_TOP;
                     if (x.getClassName?.()==="TextBlock") {
                         this.installerDecoupe(x);
-                        // Garder l'alignement du texte, notamment les valeurs à droite.
+                        // Garder l'alignement horizontal du texte.
                         x.textVerticalAlignment=G.Control.VERTICAL_ALIGNMENT_CENTER;
                     }
                 }
@@ -208,7 +207,7 @@ export class ServiceDispositionAccessGUI {
             return {x,m,estTexte,w: Math.max(m ? m.largeur+(estTexte?0:2*margeBouton):0,this.base(x.name,"width",estTexte?0:x.getClassName?.()==="Slider"?200:90)*facteur),
                 h:Math.max(m ? m.hauteur+(estTexte?0:2*margeBouton):0,this.base(x.name,"height",estTexte?0:45)*facteur)};
         };
-        const R=this.referencesSections ?? {couleurs:.6,position:.52,bordures:.75,decalageBordures:.045,decalageValeur:.05};
+        const R=this.referencesSections ?? {couleurs:.6,position:.52,bordures:.75,decalageBordures:.045};
         const somme=l=>l.reduce((a,t)=>a+t.w,0)+ecart*Math.max(0,l.length-1);
         const sections = (this.sections??[]).map(({grille,zones})=>({grille,zones:zones.map(({zone,row},i)=>{
             const items=row.map(mesurer);
@@ -226,10 +225,9 @@ export class ServiceDispositionAccessGUI {
                     w=Math.max(w,(items[0].w+ecart)/R.couleurs,Math.max(somme(items.slice(1)),4*Math.max(...items.slice(1).map(t=>t.w))+3*ecart)/(1-R.couleurs));
                 } else if(i===2) {
                     type="bordures";
-                    for(const t of [items[3],items[6]]) t.w=Math.max(t.w,this.mesurer(t.x,"8")?.largeur||0);
-                    const label=Math.max(items[1].w,items[4].w);
-                    const slider=Math.max(items[2].w,items[5].w);
-                    w=Math.max(items[0].w,(label+slider+2*ecart)/(R.bordures*(1-R.decalageBordures)),items[3].w/R.bordures,items[6].w/R.bordures);
+                    const label=Math.max(items[1].w,items[3].w);
+                    const slider=Math.max(items[2].w,items[4].w);
+                    w=Math.max(items[0].w,(label+slider+2*ecart)/(R.bordures*(1-R.decalageBordures)));
                 } else if(i===3) {
                     type="position";
                     const bw=Math.max(items[1].w,items[2].w), bh=Math.max(items[1].h,items[2].h);
@@ -253,18 +251,16 @@ export class ServiceDispositionAccessGUI {
             const hauteurs=zones.map(({items,type})=>{
                 let y=gap;
                 if(type==="bordures") {
-                    const [titre,l1,s1,v1,l2,s2,v2]=items;
+                    const [titre,l1,s1,l2,s2]=items;
                     placer(titre,marge,y,titre.w); y+=titre.h+gap;
                     const debut=marge+largeur*(1-R.bordures), fin=marge+largeur;
                     const labelX=debut+largeur*R.bordures*R.decalageBordures;
                     const sw=Math.max(s1.w,s2.w), sx=fin-sw;
-                    for(const [l,s,v] of [[l1,s1,v1],[l2,s2,v2]]) {
+                    for(const [l,s] of [[l1,s1],[l2,s2]]) {
                         const h=Math.max(l.h,s.h);
                         placer(l,labelX,y+(h-l.h)/2,Math.max(l.w,sx-labelX-gap));
                         placer(s,sx,y+(h-s.h)/2,sw,s.h);
-                        y+=h;
-                        const vx=fin-largeur*R.bordures*R.decalageValeur-v.w;
-                        placer(v,Math.max(debut,vx),y,v.w,v.h); y+=v.h+gap;
+                        y+=h+gap;
                     }
                     return y;
                 }

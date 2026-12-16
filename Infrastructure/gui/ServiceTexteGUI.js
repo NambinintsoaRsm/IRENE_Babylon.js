@@ -279,13 +279,6 @@ export class ServiceTexteGUI {
                 ? `${unite.value}px` : textBlock.fontSize;
         }
 
-        // Valeurs de bordures : elles sont pilotées par l'état, jamais par le "1" du JSON.
-        // La déclaration précède impérativement la mémorisation de texteOriginal.
-        if (textBlock.name === "BdTaiMenValTxt" || textBlock.name === "BdTaiBouValTxt") {
-            textBlock.metadata.texteDynamique = true;
-            textBlock.metadata.responsiveTexteOriginal = String(textBlock.text ?? "");
-            delete textBlock.metadata.texteOriginal;
-        }
         const estTexteDynamique = textBlock.metadata.texteDynamique === true;
         const estBoutonModeleAutoFit = textBlock.metadata.boutonModeleAutoFit === true;
         const estTexteMultiligne = this.estTexteMultiligne(textBlock);

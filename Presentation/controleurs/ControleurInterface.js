@@ -545,22 +545,8 @@ export class ControleurInterface {
         });
     }
 
-    /** Met à jour un texte dépendant de l'état sans laisser l'AutoFit restaurer le JSON. */
-    afficherValeurBordure(texteValeur, valeur) {
-        if (!texteValeur) return;
-        const texte = String(Math.round(Number(valeur)));
-        texteValeur.metadata = texteValeur.metadata || {};
-        texteValeur.metadata.texteDynamique = true;
-        texteValeur.metadata.responsiveTexteOriginal = texte;
-        delete texteValeur.metadata.texteOriginal;
-        delete texteValeur.metadata.dernierTexteAutoFit;
-        texteValeur.text = texte;
-        texteValeur._markAsDirty?.();
-    }
-
     brancherSliderBordureBoutonDepuisNoms(controles, nomsMenu) {
         const slider = this.obtenir(controles, nomsMenu.bordureBoutonSlider);
-        const texteValeur = this.obtenir(controles, nomsMenu.bordureBoutonValeurTxt);
 
         if (!slider) {
             return;
@@ -572,7 +558,6 @@ export class ControleurInterface {
         slider.step = configuration.step;
         slider.value = this.etatApplication.interface.parametres.tailleBorduresBoutons || 1;
 
-        this.afficherValeurBordure(texteValeur, slider.value);
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
@@ -582,13 +567,11 @@ export class ControleurInterface {
             this.changerBordureBoutonUC.executer(taille);
             this.serviceStyleInterfaceGUI.appliquerBorduresBoutons(this.etatApplication, taille);
 
-            this.afficherValeurBordure(texteValeur, taille);
         });
     }
 
     brancherSliderBordureMenuDepuisNoms(controles, nomsMenu) {
         const slider = this.obtenir(controles, nomsMenu.bordureMenuSlider);
-        const texteValeur = this.obtenir(controles, nomsMenu.bordureMenuValeurTxt);
 
         if (!slider) {
             return;
@@ -600,7 +583,6 @@ export class ControleurInterface {
         slider.step = configuration.step;
         slider.value = this.etatApplication.interface.parametres.tailleBorduresMenu || 1;
 
-        this.afficherValeurBordure(texteValeur, slider.value);
 
         slider.onValueChangedObservable.clear();
         slider.onValueChangedObservable.add((valeur) => {
@@ -610,7 +592,6 @@ export class ControleurInterface {
             this.changerBordureMenuUC.executer(taille);
             this.serviceStyleInterfaceGUI.appliquerBorduresMenus(this.etatApplication, taille);
 
-            this.afficherValeurBordure(texteValeur, taille);
         });
     }
 
@@ -619,13 +600,12 @@ export class ControleurInterface {
         const p = this.etatApplication.interface.parametres;
         this.synchronisationBordures = true;
         try {
-            for (const [nomSlider, nomTexte, valeur] of [
-                [nomsMenu.bordureMenuSlider, nomsMenu.bordureMenuValeurTxt, p.tailleBorduresMenu],
-                [nomsMenu.bordureBoutonSlider, nomsMenu.bordureBoutonValeurTxt, p.tailleBorduresBoutons]
+            for (const [nomSlider, valeur] of [
+                [nomsMenu.bordureMenuSlider, p.tailleBorduresMenu],
+                [nomsMenu.bordureBoutonSlider, p.tailleBorduresBoutons]
             ]) {
                 const slider = this.obtenir(controles, nomSlider);
                 if (slider && slider.value !== valeur) slider.value = valeur;
-                this.afficherValeurBordure(this.obtenir(controles, nomTexte), valeur);
             }
         } finally { this.synchronisationBordures = false; }
         this.serviceStyleInterfaceGUI.appliquerTheme(this.etatApplication);
@@ -650,14 +630,10 @@ export class ControleurInterface {
             this.changerBordureBoutonUC.executer(1);
 
             const sliderBordureBouton = this.obtenir(controles, nomsMenu.bordureBoutonSlider);
-            const texteBordureBouton = this.obtenir(controles, nomsMenu.bordureBoutonValeurTxt);
             const sliderBordureMenu = this.obtenir(controles, nomsMenu.bordureMenuSlider);
-            const texteBordureMenu = this.obtenir(controles, nomsMenu.bordureMenuValeurTxt);
 
             if (sliderBordureBouton) sliderBordureBouton.value = 1;
-            this.afficherValeurBordure(texteBordureBouton, 1);
             if (sliderBordureMenu) sliderBordureMenu.value = 1;
-            this.afficherValeurBordure(texteBordureMenu, 1);
 
             this.serviceStyleInterfaceGUI.appliquerTheme(this.etatApplication);
             this.serviceStyleInterfaceGUI.appliquerPositionMenu(this.etatApplication, serviceAnimationGUI);

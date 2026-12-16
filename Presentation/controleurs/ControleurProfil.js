@@ -468,8 +468,6 @@ export class ControleurProfil {
             this.reglerSlider(c.BdSzMenuSlider, interfaceUtilisateur.taillePolice);
             this.reglerSlider(c.BdTaiBoutonSli, interfaceUtilisateur.tailleBorduresBoutons);
             this.reglerSlider(c.BdTaiMenuSli, interfaceUtilisateur.tailleBorduresMenu);
-            this.reglerTexte(c.BdTaiBouValTxt, Math.round(interfaceUtilisateur.tailleBorduresBoutons));
-            this.reglerTexte(c.BdTaiMenValTxt, Math.round(interfaceUtilisateur.tailleBorduresMenu));
             this.reglerTexte(c.PlcDropBtnTxt, this.libellePolice(interfaceUtilisateur.police));
             this.controleurInterface?.synchroniserDropdownPoliceDepuisEtat?.();
         }
@@ -497,7 +495,6 @@ export class ControleurProfil {
 
         if (contours) {
             this.reglerSlider(c.ContEpaiSlider, contours.epaisseur);
-            this.reglerTexte(c.ContEpaiValTxt, String(Math.round(contours.epaisseur ?? 1)));
             this.controleurContours?.mettreAJourInterfaceDepuisEtat?.();
         }
 

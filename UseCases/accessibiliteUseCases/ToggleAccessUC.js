@@ -385,17 +385,6 @@ export class ToggleAccessUC {
         }
     }
 
-    actualiserTexteValeurBordure(controle, valeur) {
-        const texte = String(Math.round(Number(valeur)));
-        controle.metadata = controle.metadata || {};
-        controle.metadata.texteDynamique = true;
-        controle.metadata.responsiveTexteOriginal = texte;
-        delete controle.metadata.texteOriginal;
-        delete controle.metadata.dernierTexteAutoFit;
-        controle.text = texte;
-        controle._markAsDirty?.();
-    }
-
     synchroniserGUIDepuisEtat() {
         const c = this.etatApplication.gui?.controles ?? {};
         const apparence = this.etatApplication.apparence.parametres;
@@ -408,9 +397,7 @@ export class ToggleAccessUC {
         this.reglerSliderEtTexte(c.SaturationSlider, c.RegLumSatTxt, apparence.saturation, false);
 
         if (c.BdTaiMenuSli) c.BdTaiMenuSli.value = interf.tailleBorduresMenu;
-        if (c.BdTaiMenValTxt) this.actualiserTexteValeurBordure(c.BdTaiMenValTxt, interf.tailleBorduresMenu);
         if (c.BdTaiBoutonSli) c.BdTaiBoutonSli.value = interf.tailleBorduresBoutons;
-        if (c.BdTaiBouValTxt) this.actualiserTexteValeurBordure(c.BdTaiBouValTxt, interf.tailleBorduresBoutons);
 
         if (c.BdSzMenuSlider) {
             // Les bornes fixes 1–6 sont pilotées par ControleurInterface.
