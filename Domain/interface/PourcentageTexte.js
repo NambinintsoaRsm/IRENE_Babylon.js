@@ -1,5 +1,5 @@
 /** Politique métier, indépendante du rendu. */
-export const PALIERS_TEXTE = Object.freeze([100, 110, 120, 130, 140, 150, 160]);
+export const PALIERS_TEXTE = Object.freeze([100, 110, 120, 130, 140]);
 export function estPourcentageTexteValide(valeur) {
     return PALIERS_TEXTE.includes(valeur);
 }

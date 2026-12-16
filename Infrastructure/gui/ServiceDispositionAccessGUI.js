@@ -1,12 +1,22 @@
-import { PALIERS_TEXTE } from "../../Domain/interface/PourcentageTexte.js";
-import { lireDispositionAccessGUI, lireReferencePx, couleurCurseurFond } from "../../Configuration/configurationDispositionAccessGUI.js";
+import { lireReferencePx, couleurCurseurFond, adaptationDispositionAccessGUI } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { mesurerTexteAvecEspacement } from "../../Domain/interface/EspacementGrasProportionnel.js";
 import { decouperTexteEnLigne } from "./ServicePositionnementEnLigneGUI.js";
+
 
 /** Calcul pur en pixels de rendu : conserver la taille demandée, agrandir le cadre. */
 export function calculerLargeurAccess({ proportionnelle, minimums, maximum }) {
     const requise = Math.max(proportionnelle, ...minimums, 1);
     return { requise, cible: Math.min(requise, maximum), limiteAtteinte: requise > maximum };
+}
+
+/** Largeur de la rangée de commandes, en pixels de rendu. */
+export function calculerLargeurCommandesAccess({largeurs, espacement, padding=0, reserve=0, ratio=1}) {
+    const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+    const positif = v => Number.isFinite(v) ? Math.max(0,v) : 0;
+    const total = largeurs.reduce((a,v)=>a+positif(v),0)
+        + Math.max(0,largeurs.length-1)*positif(espacement)
+        + positif(padding)+positif(reserve);
+    return Math.ceil(total/r)*r;
 }
 
 /** Garder les réserves du JSON et ne jamais étirer la section TEXTE. */
@@ -19,144 +29,163 @@ export function repartirHauteursAccess(texte, base, lignes, minimum = 1) {
     return [texte,...autres.map((h,i)=>h+reste*(total ? poids[i]/total : 1/autres.length))];
 }
 
-/** Disposition locale du panneau. Ne modifie jamais fontSize. */
+/** Adaptation des grilles natives : aucune reconstruction ni modification typographique. */
 export class ServiceDispositionAccessGUI {
-    constructor({ agrandissement, interrupteur }) {
-        this.a = agrandissement;
-        this.texture = agrandissement.texture;
-        this.panneau = agrandissement.panneau;
-        this.interrupteur = interrupteur;
-        this.ctx = document.createElement("canvas").getContext("2d");
-        this.trouver = n => this.texture.getControlByName(n);
-        this.noms = ["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcPoliCaraTxt", "AcValTxt", "AccesReintBtnTxt"];
-        this.textes = this.noms.map(this.trouver).filter(Boolean);
-        this.ref = new Map(agrandissement.references.map(({c,props}) => [c.name, props]));
-        this.top = this.trouver("AcScrToGrTopGrid");
-        this.section = this.trouver("AccessScroTopGrid");
-        const {espacements, consommes} = lireDispositionAccessGUI(this.trouver);
-        this.espacements = espacements;
-        this.consommes = consommes;
-        const lireAlignement = n => this.trouver(n)?.horizontalAlignment ?? 0;
-        this.decalages = Object.fromEntries(["AccesTitle","AcPoliCaraTxt","AcEspaTextStaPan"].map(n=>[n,Math.max(0,lireReferencePx(this.trouver(n),"left",espacements.marge))]));
-        this.alignements = {
-            taille: lireAlignement("AcScrToGrTopStPanLeft"),
-            polices: lireAlignement(this.trouver("AcPoliCaraStaPan") ? "AcPoliCaraStaPan" : "AcPoliCaraGrid")
-        };
-        this.hauteurInterrupteur = 0;
-        // Capturer les dimensions avant tout redimensionnement ou changement de parent.
-        this.referencesSliders = new Map(["BdTaiMenuSli", "BdTaiBoutonSli", "ThmSlider"].map(n => {
-            const slider = this.trouver(n);
-            return [n, {
-                barOffset: lireReferencePx(slider, "barOffset", 20),
-                thumbWidth: lireReferencePx(slider, "thumbWidth", 50)
-            }];
-        }));
-        this.nomsPolice = ["AcPoliCaraBtn","AcPoliCaraBtn1","AcPoliCaraBtn2","AcPoliCaraBtn3"];
-        for (const t of this.textes) this.installerDecoupe(t);
-    }
-    installer() {
-        if (!this.ctx) return;
-        // Les StackPanels placent eux-mêmes leurs enfants : utiliser un Container
-        // pour contrôler précisément les positions, en gardant les instances des boutons.
-        const G = BABYLON.GUI;
-        const gauche = this.trouver("AcScrToGrTopStPanLeft"), droite = this.trouver("AcScrToGrTopStPanRight");
-        this.zonePolices = this.trouver("AcPoliCaraStaPan") ?? this.trouver("AcPoliCaraGrid");
-        this.policesHorizontales = this.zonePolices?.name === "AcPoliCaraStaPan";
-        if (!this.zonePolices || this.noms.some(n => !this.trouver(n))) return;
-        // Ces paddings représentent des interstices dans le layout dynamique.
-        for (const {c,prop} of this.consommes) {
-            c[prop] = "0px";
-            const ref = this.ref.get(c.name);
-            if (ref) delete ref[prop];
-        }
-        if (this.top?.addControl && gauche?.removeControl && droite?.removeControl) {
-            this.zoneTaille = new G.Container("AcTailleDispositionDynamique");
-            this.zoneTaille.width = "100%";
-            this.zoneTaille.height = "100%";
-            this.zoneTaille.isPointerBlocker = false;
-            this.top.setColumnDefinition(0,1,false);
-            this.top.setColumnDefinition(1,0,false);
-            this.top.addControl(this.zoneTaille,0,0);
-            for (const groupe of [gauche,droite]) {
-                for (const enfant of [...groupe.children]) {
-                    groupe.removeControl(enfant);
-                    this.zoneTaille.addControl(enfant);
-                    enfant.horizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
-                    enfant.verticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
-                }
-                groupe.isVisible = false;
-            }
-        }
-        // Conserver les instances et les observateurs des boutons ; seul le placement change.
-        this.zonePolices.horizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
-        this.zonePolices.verticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
-        this.colonnesPolice = this.policesHorizontales ? 4 : 2;
-        this.installerSections();
-        this.installerGradientFond();
-        const ligne = this.trouver("AcEspaTextStaPan");
-        if (ligne) {
-            ligne.horizontalAlignment = G.Control.HORIZONTAL_ALIGNMENT_LEFT;
-            ligne.verticalAlignment = G.Control.VERTICAL_ALIGNMENT_TOP;
-        }
-        // Avant la mise en page/rendu de la texture : aucune image ne doit
-        // afficher les positions de référence à la place des positions calculées.
-        this.obsAvant = (this.texture.onBeginLayoutObservable ?? this.texture.onBeginRenderObservable)?.add(() => this.actualiser());
-        // Amorçage : les mesures du panneau peuvent être absentes au premier rendu.
-        // Également utile si les mesures changent durant la mise en page Babylon.
-        this.obs = this.panneau.onAfterDrawObservable?.add(() => this.actualiser());
-        document.fonts?.addEventListener?.("loadingdone", () => { this.signature = null; this.texture.markAsDirty?.(); });
-    }
-    // Les contrôles d'origine restent les mêmes : leurs observateurs et leur état sont conservés.
-    installerSections() {
-        const c = this.trouver, G = BABYLON.GUI;
-        const milieu = c("AccessScroMidGrid"), bas = c("AccessScroBotGrid");
-        if (!milieu || !bas || milieu.rowCount !== 5 || bas.rowCount !== 3) return;
-        const groupeCouleurs = milieu.children.find(x => x.name === "AcScrMiCoulMenGr" && x.children?.length);
-        const libelleCouleurs = groupeCouleurs?.children.find(x => x.name === "AcScrMiCoulMenGr" && !x.children?.length);
-        // Capturer les proportions avant de détacher les contrôles du JSON.
-        const fraction = (x, prop, fallback) => {
-            const u=x?.[`_${prop}`];
-            if(u && !u.isPixel && Number.isFinite(u.value)) return u.value;
-            const v=x?.[prop]; return typeof v === "string" && v.endsWith("%") ? parseFloat(v)/100 : fallback;
-        };
-        this.referencesSections = {
-            couleurs: groupeCouleurs?.getColumnDefinition?.(0)?.value ?? .6,
-            position: c("MenuGridPosi")?.getColumnDefinition?.(0)?.value ?? .52,
-            bordures: fraction(c("MenuBordGrid"),"width",.75),
-            decalageBordures: fraction(c("BdTaiMenuTxt"),"left",.045),
-            couleursMarge: lireReferencePx(libelleCouleurs,"left",8.88)
-        };
-        const defs = [
-            [milieu, [[c("AcScrMiGrTitle")], [libelleCouleurs,c("BlancBtn"),c("GrisBtn"),c("GrisFoncBtn"),c("NoirBtn")],
-                [c("MenuTailleBordTxt"),c("BdTaiMenuTxt"),c("BdTaiMenuSli"),c("BdTaiBoutonTxt"),c("BdTaiBoutonSli")],
-                [c("PositionMenuTxt"),c("GaucheBtn"),c("DroitBtn")], [c("CoulFonTxt"),c("ThmSlider")]]],
-            [bas, [[c("AcScrBoGrTitle")],[c("AcGrandCurTxt"),c("AcGrandCurBtn")],[c("AcLectVoTxt"),c("AcLectVoBtn")]]]
-        ];
-        if (defs.some(([,rows])=>rows.some(row=>row.some(x=>!x)))) return;
-        this.sections = defs.map(([grille,rows])=>{
-            const anciens = [...grille.children];
-            const proprietaires = new Map();
-            const parcourir = parent => { for (const enfant of parent.children ?? []) { proprietaires.set(enfant,parent); parcourir(enfant); } };
-            parcourir(grille);
-            const zones = rows.map((row,i)=>{
-                const zone = new G.Container(`${grille.name}Disposition${i}`);
-                zone.width="100%"; zone.height="100%"; zone.isPointerBlocker=false;
-                grille.addControl(zone,i,0);
-                for (const x of row) {
-                    proprietaires.get(x)?.removeControl(x); zone.addControl(x);
-                    x.horizontalAlignment=G.Control.HORIZONTAL_ALIGNMENT_LEFT;
-                    x.verticalAlignment=G.Control.VERTICAL_ALIGNMENT_TOP;
-                    if (x.getClassName?.()==="TextBlock") {
-                        this.installerDecoupe(x);
-                        // Garder l'alignement horizontal du texte.
-                        x.textVerticalAlignment=G.Control.VERTICAL_ALIGNMENT_CENTER;
-                    }
-                }
-                return {zone,row};
+    constructor({agrandissement, interrupteur}) {
+        this.a=agrandissement; this.texture=agrandissement.texture;
+        this.panneau=agrandissement.panneau; this.interrupteur=interrupteur;
+        this.ctx=document.createElement("canvas").getContext("2d");
+        this.trouver=n=>this.texture.getControlByName(n);
+        this.ref=new Map(agrandissement.references.map(({c,props})=>[c.name,props]));
+        this.grilles=new Map();
+        const visite=c=>{
+            if(c.rowCount && c.columnCount) this.grilles.set(c,{
+                lignes:Array.from({length:c.rowCount},(_,i)=>{const d=c.getRowDefinition(i);return {v:d.value,px:d.isPixel};}),
+                colonnes:Array.from({length:c.columnCount},(_,i)=>{const d=c.getColumnDefinition(i);return {v:d.value,px:d.isPixel};})
             });
-            for(const x of anciens) if(!rows.flat().includes(x)) x.isVisible=false;
-            return {grille,zones};
+            for(const x of c.children??[]) visite(x);
+        }; visite(this.panneau);
+        this.sections=["AccessScroTopGrid","AccessScroCouGrid","AccessScroBordGrid","AccessScroBotGrid"].map(this.trouver);
+        this.hauteurInterrupteur=0;
+        this.spacings=new Map(["AcScrToGrTopStPanRight","AcPoliCaraStaPan","AcScrToGrTopStPanLeft","AcEspaTextStaPan","AcGrasTextStaPan","AcGrandCurStaPan","AcLectVoStaPan"].map(n=>{const g=this.trouver(n);return [g,lireReferencePx(g,"spacing",0)];}));
+        this.tailleReference=Number(this.trouver("AcScrToGrTopTxtMid")?.metadata?.tailleReferenceZoomPx)||lireReferencePx(this.trouver("AcScrToGrTopTxtMid"),"fontSize",45);
+        this.ratioResetHauteur=parseFloat(this.trouver("AccesReintBtn")?.height)/100 || .7;
+        this.ratioResetLargeur=parseFloat(this.trouver("AccesReintBtn")?.width)/100 || .95;
+    }
+    installer(){
+        this.installerGradientFond();
+        for(const n of ["AccesTitle","AccesReintBtnTxt"]){const t=this.trouver(n);if(t)this.installerDecoupe(t);}
+        this.obsAvant=(this.texture.onBeginLayoutObservable??this.texture.onBeginRenderObservable)?.add(()=>this.actualiser());
+        this.obs=this.panneau.onAfterDrawObservable?.add(()=>this.actualiser());
+        document.fonts?.addEventListener?.("loadingdone",()=>{this.texture.markAsDirty?.();});
+        this.actualiser();
+    }
+    gereDimension(){return false;}
+    reserverInterrupteur(h){if(h>0&&Math.abs(h-this.hauteurInterrupteur)>.5){this.hauteurInterrupteur=h;this.texture.markAsDirty?.();}}
+    dimension(c,p,defaut=0){return this.base(c?.name,p,defaut);}
+    ligne(g,i,h,r){const d=g.getRowDefinition(i); const v=h/r; if(!d.isPixel||Math.abs(d.value-v)>.05)g.setRowDefinition(i,v,true);}
+    colonne(g,i,v){const d=g.getColumnDefinition(i);if(d.isPixel||Math.abs(d.value-v)>1e-5)g.setColumnDefinition(i,v,false);}
+    actualiser(){
+        if(!this.ctx||this.panneau.isVisible===false||this.sections.some(x=>!x))return;
+        const c=this.trouver, r=Number(this.texture.idealRatio)||1, cfg=adaptationDispositionAccessGUI;
+        const panel=this.panneau._currentMeasure, parent=this.panneau.parent?._measureForChildren??this.panneau.parent?._currentMeasure;
+        const disponible=parent?.width||this.texture.getSize?.().width;
+        if(!(panel?.height>0&&disponible>0))return;
+        const m=t=>this.mesurer(t)??{largeur:0,hauteur:0,taille:0,lignes:()=>[""]};
+        const mt=n=>m(c(n));
+        const px=(n,p,d=0)=>this.base(n,p,d);
+        const gap=cfg.ecartMinimalPx*r;
+        const facteur=Math.max(1,mt("AcScrToGrTopTxtMid").taille/Math.max(1,this.tailleReference*r)||1);
+        const echelle=k=>1+(facteur-1)*k;
+        const esp=echelle(cfg.coefficientEspacements), marg=echelle(cfg.coefficientMarges);
+        const sectionPad=g=>({x:(px(g.name,"paddingLeft")+px(g.name,"paddingRight"))*marg,y:(px(g.name,"paddingTop")+px(g.name,"paddingBottom"))*marg});
+        const bar=(Number(c("AccessMainScroll")?.barSize)||0)*r;
+        const extra=bar+2*r*(Number(this.panneau.thickness)||0)+2*r;
+        const cmd=c("AcScrToGrTopStPanRight"), pol=c("AcPoliCaraStaPan");
+        const commandNames=["AcMinusBtn","AcValTxt","AcPlusBtn"];
+        const buttonSize=n=>{const b=c(n),t=b?.textBlock??b?.children?.find(x=>x.text!==undefined);const z=m(t);return {w:Math.max(px(n,"width"),z.largeur),h:Math.max(px(n,"height"),z.hauteur)};};
+        const commandes=commandNames.map(n=>n==="AcValTxt"?{w:Math.max(px(n,"width"),mt(n).largeur),h:Math.max(px(n,"height"),mt(n).hauteur)}:buttonSize(n));
+        const polices=["AcPoliCaraBtn","AcPoliCaraBtn1","AcPoliCaraBtn2","AcPoliCaraBtn3"].map(n=>({n,...buttonSize(n)}));
+        const spacing=(g)=>Math.max(0,lireReferencePx(g,"spacing",0))*r;
+        // Les espacements des StackPanels restent natifs : les références sont capturées une seule fois.
+
+        for(const [g,v] of this.spacings)if(g&&Math.abs(g.spacing-v*esp)>.01)g.spacing=v*esp;
+        // Les deux boutons circulaires gardent le même diamètre. Les dimensions
+        // mesurées comprennent la marge typographique, mais pas leur bordure.
+        const arrondir = v => Math.ceil(v / r) * r;
+        const diametre = arrondir(Math.max(...[0,2].map(i => {
+            const b = c(commandNames[i]);
+            const bordure = 2 * Math.max(0, Number(b?.thickness) || 0) * r;
+            const t = b?.textBlock ?? b?.children?.find(x=>x.text!==undefined);
+            const z = m(t);
+            return Math.max(commandes[i].w, commandes[i].h, z.largeur+bordure, z.hauteur+bordure);
+        })));
+        for (const i of [0,2]) commandes[i] = {w:diametre,h:diametre};
+        commandes[1].w = arrondir(commandes[1].w);
+        const cmdW = calculerLargeurCommandesAccess({
+            largeurs: commandes.map(v=>v.w),
+            espacement: Math.max(spacing(cmd), Number(cmd?.spacing)||0),
+            padding: px(cmd?.name,"paddingLeft")+px(cmd?.name,"paddingRight"),
+            reserve: cfg.reserveCommandesPx*r,
+            ratio: r
         });
+        const polW=polices.reduce((a,b)=>a+b.w,0)+3*spacing(pol);
+        const switches=[["AcEspaTextTxt","AcEspaTextBtn","AcEspaTextStaPan"],["AcGrasTextTxt","AcGrasTextBtn","AcGrasTextStaPan"],["AcGrandCurTxt","AcGrandCurBtn","AcGrandCurStaPan"],["AcLectVoTxt","AcLectVoBtn","AcLectVoStaPan"]];
+        const service=this.interrupteur?.();
+        const switchX=Math.max(...switches.map(([t,b,l])=>Math.max(t==="AcEspaTextTxt"?(service?.reference?.largeurLibelle??0)*r+spacing(c(l)):px(t,"width")+spacing(c(l)),mt(t).largeur+Math.max(gap,spacing(c(l)))+2*r)));
+        const switchW=switchX+Math.max(...switches.map(([,b])=>px(b,"width")));
+        const menuButtons=["GaucheBtn","DroitBtn"].map(n=>({n,...buttonSize(n)}));
+        // Deux cellules identiques, dimensionnées pour le libellé le plus exigeant.
+        const largeurCelluleNav = arrondir(Math.max(...menuButtons.map(({n,w})=>{
+            const b=c(n);
+            const taux=parseFloat(this.ref.get(n)?.width)/100;
+            const remplissage=Number.isFinite(taux)&&taux>0&&taux<=1?taux:.95;
+            const bordure=2*Math.max(0,Number(b?.thickness)||0)*r;
+            return (w+bordure)/remplissage;
+        })));
+        const navW=2*largeurCelluleNav+gap;
+        const hauteurBoutonsNav=arrondir(Math.max(...menuButtons.map(({n,h})=>h+2*Math.max(0,Number(c(n)?.thickness)||0)*r)));
+        const gridCou=[...this.grilles.keys()].find(g=>g.name==="AcScrMiCoulMenGr");
+        const labelCou=gridCou?.children?.find(x=>x.text!==undefined);
+        const colors=["BlancBtn","GrisBtn","GrisFoncBtn","NoirBtn"].reduce((a,n)=>a+px(n,"width")+gap/2,0);
+        const sliderMin=cfg.largeurMinSliderPx*r;
+        const topW=Math.max(mt("AcScrToGrTopTxtTop").largeur,Math.max(mt("AcScrToGrTopTxtMid").largeur+gap,mt("AcScrToGrTopTxtTop").largeur)+cmdW,mt("AcPoliCaraTxt").largeur,polW,switchW);
+        const couW=Math.max(mt("AcScrCoGrTitle").largeur,m(labelCou).largeur+gap+colors,mt("CoulFonTxt").largeur+gap+sliderMin);
+        const bordW=Math.max(mt("MenuTailleBordTxt").largeur,Math.max(mt("BdTaiMenuTxt").largeur,mt("BdTaiBoutonTxt").largeur)+gap+sliderMin);
+        const botW=Math.max(mt("AcScrBoGrTitle").largeur,mt("PositionMenuTxt").largeur+gap+navW,switchW);
+        const title=mt("AccesTitle"), croix=px("AccesFermBtn","width"), titleLeft=px("AccesTitle","left");
+        const ref=this.a.largeur, proportionnelle=ref.endsWith("%")?parseFloat(ref)*disponible/100:parseFloat(ref)*r;
+        const maximum=Math.max(1,Math.min(disponible*(this.a.configuration.largeurMaxRatio??.98),disponible-2*Math.abs(Number(this.panneau.leftInPixels)||0)-2));
+        const bodyW=Math.max(...[topW,couW,bordW,botW].map((w,i)=>w+sectionPad(this.sections[i]).x));
+        const largeur=calculerLargeurAccess({proportionnelle,maximum,minimums:[bodyW+extra,(title.largeur+titleLeft+croix+gap)/.96,mt("AccesReintBtnTxt").largeur/this.ratioResetLargeur+extra]});
+        this.fixer(this.panneau,"width",largeur.cible);
+        // En largeur extrême, le corps reste intégralement accessible par scroll horizontal.
+        // L'en-tête, lui, reste dans le panneau et peut revenir à la ligne.
+        const corps=Math.max(largeur.cible-extra,bodyW);
+        const contenu=this.a.contenu;
+        if(corps>largeur.cible-extra+.1)this.fixer(contenu,"width",corps+2*r);else if(contenu.width!=="100%")contenu.width="100%";
+        const utiles=this.sections.map(g=>Math.max(1,corps-sectionPad(g).x));
+        const repartir=(g,w,gauche,droite)=>{if(!g||!(w>0))return;const ref=this.grilles.get(g)?.colonnes[0]?.v??.5; const v=Math.max(gauche/w,Math.min(ref,1-droite/w));this.colonne(g,0,Math.min(.999,Math.max(.001,v)));this.colonne(g,1,1-Math.min(.999,Math.max(.001,v)));};
+        repartir(c("AcScrToGrTopGrid"),utiles[0],Math.max(mt("AcScrToGrTopTxtMid").largeur+gap,mt("AcScrToGrTopTxtTop").largeur),cmdW);
+        repartir(gridCou,utiles[1],m(labelCou).largeur+gap,colors);
+        repartir(c("CoulFonGrid"),utiles[1],mt("CoulFonTxt").largeur+gap,sliderMin);
+        repartir(c("MenuBordGrid"),utiles[2],Math.max(mt("BdTaiMenuTxt").largeur,mt("BdTaiBoutonTxt").largeur)+gap,sliderMin);
+        repartir(c("MenuGridPosi"),utiles[3],mt("PositionMenuTxt").largeur+gap,navW);
+        const grilleBoutonsNav=c("MenuGridPosiBtn");
+        if(grilleBoutonsNav){this.colonne(grilleBoutonsNav,0,.5);this.colonne(grilleBoutonsNav,1,.5);}
+        commandes.forEach((v,i)=>{this.fixer(c(commandNames[i]),"width",v.w);this.fixer(c(commandNames[i]),"height",v.h);});
+        polices.forEach(v=>{this.fixer(c(v.n),"width",v.w);this.fixer(c(v.n),"height",v.h);});
+        if(service?.reference&&(Math.abs(service.reference.gauche-switchX/r)>.05||service.regle.espacementPx!==spacing(c("AcEspaTextStaPan"))/r)){service.reference.gauche=switchX/r;service.regle.espacementPx=spacing(c("AcEspaTextStaPan"))/r;service.invaliderMesures?.();}
+        switches.slice(1).forEach(([t,b,l])=>this.fixer(c(t),"width",Math.max(1,switchX-spacing(c(l)))));
+        const h=n=>mt(n).hauteur;
+        const hh=(n)=>px(n,"height");
+        const rowSwitch=([t,b])=>Math.max(h(t),hh(b));
+        const topLeft=c("AcScrToGrTopStPanLeft");
+        const ht=Math.max(h("AcScrToGrTopTxtTop"),hh("AcScrToGrTopTxtTop"));
+        const hc=Math.max(h("AcScrToGrTopTxtMid"),hh("AcScrToGrTopTxtMid"),...commandes.map(v=>v.h));
+        const hTop=ht+spacing(topLeft)+hc;
+        this.fixer(c("AcScrToGrTopTxtTop"),"height",ht);this.fixer(c("AcScrToGrTopTxtMid"),"height",hc);
+        this.fixer(topLeft,"height",hTop);this.fixer(cmd,"height",hc);
+        const hp=Math.max(...polices.map(v=>v.h));this.fixer(pol,"height",Math.max(hh(pol.name),hp));
+        const hs=Math.max(rowSwitch(switches[0]),this.hauteurInterrupteur), hg=rowSwitch(switches[1]);
+        const hs2=rowSwitch(switches[2]),hs3=rowSwitch(switches[3]);
+        const plans=[[hTop,null,h("AcPoliCaraTxt"),null,hp,null,hs,null,hg],[h("AcScrCoGrTitle"),null,Math.max(m(labelCou).hauteur,hh("BlancBtn")),null,Math.max(h("CoulFonTxt"),hh("ThmSlider"))],[h("MenuTailleBordTxt"),null,0],[h("AcScrBoGrTitle"),null,Math.max(h("PositionMenuTxt"),hauteurBoutonsNav),null,hs2,null,hs3]];
+        const rows=(g,plan)=>this.grilles.get(g).lignes.map((d,i)=>Math.max(0,plan[i]==null?d.v*r*esp:Math.max(d.v*r,plan[i])));
+        const bord=c("MenuBordGrid"), br=rows(bord,[Math.max(h("BdTaiMenuTxt"),hh("BdTaiMenuSli")),null,Math.max(h("BdTaiBoutonTxt"),hh("BdTaiBoutonSli"))]);
+        br.forEach((v,i)=>this.ligne(bord,i,v,r));plans[2][2]=br.reduce((a,b)=>a+b,0);this.fixer(bord,"height",plans[2][2]);
+        const heights=this.sections.map((g,i)=>{const rr=rows(g,plans[i]);rr.forEach((v,k)=>this.ligne(g,k,v,r));for(const p of ["paddingTop","paddingBottom","paddingLeft","paddingRight"])this.fixer(g,p,px(g.name,p)*marg);return rr.reduce((a,b)=>a+b,0)+sectionPad(g).y;});
+        [[switches[0],0,6],[switches[1],0,8],[switches[2],3,4],[switches[3],3,6]].forEach(([[t,b,l],i,k])=>{const v=this.sections[i].getRowDefinition(k).value*r;this.fixer(c(l),"height",v);if(t!=="AcEspaTextTxt")this.fixer(c(t),"height",v);});
+        menuButtons.forEach(v=>this.fixer(c(v.n),"height",hauteurBoutonsNav));
+        const total=heights.reduce((a,b)=>a+b,0);heights.forEach((v,i)=>this.ligne(contenu,i,v,r));this.fixer(contenu,"height",total);
+        const titleW=Math.max(1,largeur.cible*.96-croix-titleLeft-gap);const titleH=this.ajusterTexte(c("AccesTitle"),title,titleW);
+        const resetTxt=c("AccesReintBtnTxt"); const resetM=mt("AccesReintBtnTxt");
+        const resetW=Math.max(1,largeur.cible*this.ratioResetLargeur-2*gap);
+        const resetH=this.ajusterTexte(resetTxt,resetM,resetW)+2*gap;
+        const [a,b,d]=this.a.lignes.map(x=>x.valeur);const sum=a+b+d;
+        const haut=Math.max(a/sum,(Math.max(titleH,hh("AccesFermBtn"))+2*gap)/panel.height);
+        const bas=c("AccesReintBtn")?.isVisible===false?0:Math.max(d/sum,resetH/this.ratioResetHauteur/panel.height);
+        const limite=Math.max(1,(haut+bas)/.8);[haut/limite,1-(haut+bas)/limite,bas/limite].forEach((v,i)=>{const g=this.a.grille,def=g.getRowDefinition(i);if(def.isPixel||Math.abs(def.value-v)>1e-6)g.setRowDefinition(i,v,false);});
+        this.diagnostic={...largeur,hauteurs:heights,largeurContenu:corps};
     }
     installerGradientFond() {
         const slider = this.trouver("ThmSlider");
@@ -184,118 +213,6 @@ export class ServiceDispositionAccessGUI {
         this.texture.onEndLayoutObservable?.add(actualiser);
         slider.onBeforeDrawObservable?.add(actualiser);
         actualiser();
-    }
-    mesurerSections(ratio) {
-        const ecart = this.espacements.nouveauxGroupes*ratio, margeBouton = this.espacements.margeBouton*ratio;
-        const mesurer = x => {
-            const texte = x.getClassName?.()==="TextBlock" ? x : x.textBlock ?? x.children?.find(t=>t.getClassName?.()==="TextBlock" && t.text);
-            const m = texte?.text ? this.mesurer(texte) : null;
-            const estTexte = texte === x;
-            const refSlider = this.referencesSliders.get(x.name);
-            const estCouleur = ["BlancBtn","GrisBtn","GrisFoncBtn","NoirBtn"].includes(x.name);
-            const facteur = refSlider || estCouleur ? Math.min(estCouleur ? this.espacements.facteurMaxCouleurs : this.espacements.facteurMaxSliders, Math.max(1, this.a.facteur || 1)) : 1;
-            if (refSlider) {
-                for (const p of ["barOffset", "thumbWidth"]) {
-                    const valeur = `${(refSlider[p]*facteur).toFixed(3)}px`;
-                    if (Math.abs(lireReferencePx(x,p,0)-refSlider[p]*facteur) > .001) x[p] = valeur;
-                }
-            }
-            if (estCouleur) {
-                const cote = Math.max(this.base(x.name,"width",45),this.base(x.name,"height",45))*facteur;
-                return {x,m,estTexte,w:cote,h:cote};
-            }
-            return {x,m,estTexte,w: Math.max(m ? m.largeur+(estTexte?0:2*margeBouton):0,this.base(x.name,"width",estTexte?0:x.getClassName?.()==="Slider"?200:90)*facteur),
-                h:Math.max(m ? m.hauteur+(estTexte?0:2*margeBouton):0,this.base(x.name,"height",estTexte?0:45)*facteur)};
-        };
-        const R=this.referencesSections ?? {couleurs:.6,position:.52,bordures:.75,decalageBordures:.045};
-        const somme=l=>l.reduce((a,t)=>a+t.w,0)+ecart*Math.max(0,l.length-1);
-        const sections = (this.sections??[]).map(({grille,zones})=>({grille,zones:zones.map(({zone,row},i)=>{
-            const items=row.map(mesurer);
-            if (grille.name === "AccessScroBotGrid" && i > 0 && items.length === 2) {
-                const taille = items[0].m?.taille;
-                if (taille > 0) {
-                    items[1].w = taille * 2;
-                    items[1].h = taille;
-                }
-            }
-            let w=somme(items), type="ligne";
-            if(grille.name==="AccessScroMidGrid") {
-                if(i===1) {
-                    type="couleurs";
-                    w=Math.max(w,(items[0].w+ecart)/R.couleurs,Math.max(somme(items.slice(1)),4*Math.max(...items.slice(1).map(t=>t.w))+3*ecart)/(1-R.couleurs));
-                } else if(i===2) {
-                    type="bordures";
-                    const label=Math.max(items[1].w,items[3].w);
-                    const slider=Math.max(items[2].w,items[4].w);
-                    w=Math.max(items[0].w,(label+slider+2*ecart)/(R.bordures*(1-R.decalageBordures)));
-                } else if(i===3) {
-                    type="position";
-                    const bw=Math.max(items[1].w,items[2].w), bh=Math.max(items[1].h,items[2].h);
-                    for(const t of items.slice(1)) {t.w=bw;t.h=bh;}
-                    w=Math.max(somme(items),(items[0].w+ecart)/R.position,somme(items.slice(1))/(1-R.position));
-                }
-            }
-            return {zone,items,type,w};
-        })}));
-        return {sections,largeur:Math.max(0,...sections.flatMap(s=>s.zones.map(z=>z.w))),signature:sections.flatMap(s=>s.zones.flatMap(z=>z.items.map(t=>[t.w,t.h])))};
-    }
-    placerSections(plan, largeur, marge, ratio) {
-        const gap=this.espacements.nouveauxGroupes*ratio;
-        const R=this.referencesSections;
-        const placer=(t,x,y,w=t.w,h=t.h)=>{
-            if(t.estTexte) this.ajusterTexte(t.x,t.m,w);
-            else this.fixer(t.x,"width",w);
-            this.fixer(t.x,"height",h);this.fixer(t.x,"left",x);this.fixer(t.x,"top",y);
-        };
-        return plan.sections.map(({grille,zones})=>{
-            const hauteurs=zones.map(({items,type})=>{
-                let y=gap;
-                if(type==="bordures") {
-                    const [titre,l1,s1,l2,s2]=items;
-                    placer(titre,marge,y,titre.w); y+=titre.h+gap;
-                    const debut=marge+largeur*(1-R.bordures), fin=marge+largeur;
-                    const labelX=debut+largeur*R.bordures*R.decalageBordures;
-                    const sw=Math.max(s1.w,s2.w), sx=fin-sw;
-                    for(const [l,s] of [[l1,s1],[l2,s2]]) {
-                        const h=Math.max(l.h,s.h);
-                        placer(l,labelX,y+(h-l.h)/2,Math.max(l.w,sx-labelX-gap));
-                        placer(s,sx,y+(h-s.h)/2,sw,s.h);
-                        y+=h+gap;
-                    }
-                    return y;
-                }
-                const h=Math.max(...items.map(t=>t.h));
-                if(type==="couleurs" || type==="position") {
-                    const fraction=type==="couleurs" ? R.couleurs : R.position;
-                    placer(items[0],marge,y+(h-items[0].h)/2,Math.max(items[0].w,largeur*fraction-gap));
-                    const droite=items.slice(1), cellule=largeur*(1-fraction)/droite.length;
-                    droite.forEach((t,i)=>placer(t,marge+largeur*fraction+i*cellule+(cellule-t.w)/2,y+(h-t.h)/2));
-                } else if (items.length === 2 && items[1].x.name === "ThmSlider") {
-                    const [label,slider]=items;
-                    placer(label,marge,y+(h-label.h)/2);
-                    const sx=marge+label.w+gap;
-                    placer(slider,sx,y+(h-slider.h)/2,Math.max(slider.w,marge+largeur-sx));
-                } else {
-                    let x=marge;
-                    for(const t of items) {placer(t,x,y+(h-t.h)/2);x+=t.w+gap;}
-                }
-                return y+h+gap;
-            });
-            this.definirLignes(grille,hauteurs);
-            return hauteurs.reduce((a,b)=>a+b,0);
-        });
-    }
-    /** Dimensions dont la disposition, et non le zoom proportionnel, est propriétaire. */
-    gereDimension(c, prop) {
-        if (!this.zoneTaille || !this.zonePolices || !this.ctx) return false;
-        const n = c.name;
-        if (this.noms.includes(n) && ["width", "height"].includes(prop)) return true;
-        if (["AccesTitle", "AcScrToGrTopTxtTop", "AcScrToGrTopTxtMid", "AcValTxt", "AcMinusBtn", "AcPlusBtn"].includes(n)) {
-            if (prop === "left" || (prop === "top" && n !== "AccesTitle")) return true;
-        }
-        if (/^AcPoliCaraBtn[123]?$/.test(n)) return ["width", "height", "left", "top"].includes(prop);
-        if (["AcPoliCaraGrid", "AcPoliCaraStaPan", "AcPoliCaraTxt", "AcEspaTextStaPan"].includes(n)) return ["width", "height", "left", "top"].includes(prop);
-        return false;
     }
     mesurer(t, texte = t?.text ?? "") {
         if (!t) return null;
@@ -339,7 +256,7 @@ export class ServiceDispositionAccessGUI {
         return (Number.isFinite(v) ? v : defaut) * (Number(this.texture.idealRatio) || 1);
     }
     ajusterTexte(t, m, largeur) {
-        if (!t || !m) return 0;
+        if (!t || !m || !m.taille) return 0;
         largeur = Math.max(1, largeur);
         const lignes = m.lignes(largeur);
         const retour = lignes.length > 1;
@@ -352,193 +269,5 @@ export class ServiceDispositionAccessGUI {
         const h = Math.max(m.hauteur * Math.max(1,lignes.length), this.base(t.name,"height"));
         this.fixer(t, "height", h);
         return h;
-    }
-    reserverInterrupteur(hauteur) {
-        if (!(hauteur > 0) || Math.abs(hauteur-this.hauteurInterrupteur) < .5) return;
-        this.hauteurInterrupteur = hauteur;
-        this.signature = null;
-        this.texture.markAsDirty?.();
-    }
-    definirLignes(grille, hauteurs) {
-        const total = hauteurs.reduce((a,b)=>a+b,0);
-        hauteurs.forEach((h,i)=>{
-            const d = grille.getRowDefinition(i), v = h/total;
-            if (d.isPixel || Math.abs(d.value-v)>1e-6) grille.setRowDefinition(i,v,false);
-        });
-    }
-    aligner(mode, disponible, largeur) {
-        const reste = Math.max(0,disponible-largeur);
-        return mode === 1 ? reste : mode === 2 ? reste/2 : 0;
-    }
-    actualiser() {
-        if (!this.ctx || !this.zoneTaille || !this.zonePolices || this.panneau.isVisible === false) return;
-        const panel = this.panneau._currentMeasure;
-        const parent = this.panneau.parent?._measureForChildren ?? this.panneau.parent?._currentMeasure;
-        const disponible = parent?.width || this.texture.getSize?.().width;
-        if (!(panel?.width > 0 && panel.height > 0 && disponible > 0)) return;
-        const c = this.trouver;
-        const m = Object.fromEntries(this.textes.map(t => [t.name, this.mesurer(t)]));
-        // La mesure du bouton Réinitialiser ne doit jamais bloquer le panneau.
-        if (this.noms.some(n => n !== "AccesReintBtnTxt" && !m[n])) return;
-        const E = this.espacements;
-        const ratio = Number(this.texture.idealRatio) || 1;
-        const espace = E.commandes*ratio;
-        const marge = E.marge*ratio;
-        const ecartCommandes = E.tailleCommandes*ratio;
-        const scroll = c("AccessMainScroll");
-        const barre = Math.max(0, Number(scroll?.barSize) || 0) * ratio + 2*espace;
-        const croix = c("AccesFermBtn");
-        const largeurCroix = Math.max(this.base("AccesFermBtn","width",50), Number(croix?.widthInPixels) || 0);
-        const moinsMesure = this.mesurer(c("AcMinusBtnTxt")), plusMesure = this.mesurer(c("AcPlusBtnTxt"));
-        const coteCommande = n => Math.max(this.base(n,"width",50), this.base(n,"height",50), ...(n === "AcMinusBtn" ? [moinsMesure?.largeur || 0, moinsMesure?.hauteur || 0] : [plusMesure?.largeur || 0, plusMesure?.hauteur || 0]));
-        const largeurMoins = coteCommande("AcMinusBtn"), largeurPlus = coteCommande("AcPlusBtn");
-        const valeur = Math.max(this.base("AcValTxt","width",70), m.AcValTxt.largeur, this.mesurer(c("AcValTxt"), `${PALIERS_TEXTE.at(-1)} %`)?.largeur || 0);
-        const groupe = largeurMoins + largeurPlus + valeur + 2*espace;
-        const libelles = ["AcScrToGrTopTxtTop","AcScrToGrTopTxtMid"];
-        const largeurLibelles = m.AcScrToGrTopTxtMid.largeur;
-        const police = this.nomsPolice;
-        const largeursPolice = police.map(n => Math.max(this.base(n,"width",80),(this.mesurer(c(n)?.textBlock ?? c(`${n}RectTxt`))?.largeur || 0)+2*(Number(c(n)?.thickness)||0)*ratio));
-        const hauteurPolice = police.map(n => Math.max(this.base(n,"height",60),this.mesurer(c(n)?.textBlock ?? c(`${n}RectTxt`))?.hauteur || 0));
-        const switchTxt = this.mesurer(c("AcEspaTextTxt"));
-        const largeurSwitch = switchTxt ? switchTxt.largeur + switchTxt.taille*2.35 + E.interrupteur*ratio + 2*espace + marge : 0;
-        const ref = this.a.largeur;
-        const proportionnelle = ref.endsWith("%") ? parseFloat(ref)*disponible/100 : parseFloat(ref)*ratio;
-        // Symétriser la marge de référence du panneau sans déplacer les menus classiques.
-        if (this.policesHorizontales) {
-            const gauche = this.panneau.horizontalAlignment === BABYLON.GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
-            const ref = this.a.decalagePanneau;
-            if (ref) { const v = Math.abs(parseFloat(ref)); const u = ref.endsWith("%") ? "%" : "px";
-                const cible = `${gauche ? v : -v}${u}`; if (this.panneau.left !== cible) this.panneau.left = cible; }
-        }
-        const decalage = Math.abs(Number(this.panneau.leftInPixels) || 0);
-        const maximum = Math.max(1, Math.min(disponible*(this.a.configuration.largeurMaxRatio ?? .98), disponible-2*decalage-2));
-        const sections = this.mesurerSections(ratio);
-        const largeur = calculerLargeurAccess({ proportionnelle, maximum, minimums: [
-            (m.AccesTitle.largeur + marge + largeurCroix + 4*espace)/.96,
-            largeurLibelles + groupe + ecartCommandes + 2*marge + 2*espace + barre,
-            m.AcScrToGrTopTxtTop.largeur + 4*espace + barre,
-            m.AcPoliCaraTxt.largeur + marge + barre + 2*espace,
-            (this.policesHorizontales ? 4 : 2)*Math.max(...largeursPolice) + (this.policesHorizontales ? 3 : 1)*E.colonnesPolice*ratio + (this.policesHorizontales ? 4*ratio : 0) + 2*marge + 2*espace + barre,
-            largeurSwitch + marge + barre + 2*espace,
-            sections.largeur + 2*marge + barre + 2*espace,
-            m.AccesReintBtnTxt ? (m.AccesReintBtnTxt.largeur + 2*espace)/.95 : 0
-        ].map(v=>v+2*(Number(this.panneau.thickness)||0)*ratio)});
-        // Signature indépendante de la largeur actuelle : pas de boucle de croissance.
-        const signature = JSON.stringify([ratio,disponible,panel.height,decalage,largeur.cible,largeur.requise,
-            Object.values(m).map(x=>x ? [x.largeur,x.hauteur,x.taille] : null),
-            this.textes.map(t=>[t.text,t.fontFamily,t.fontStyle,t.fontWeight,t.metadata?.trackingGrasRatio]),
-            largeursPolice,hauteurPolice,groupe,largeurSwitch,this.hauteurInterrupteur, c("AccesReintBtn")?.isVisible, sections.signature]);
-        if (signature === this.signature) return;
-        this.signature = signature;
-        this.fixer(this.panneau,"width",largeur.cible);
-        const w = Math.max(1, largeur.cible - 2*espace - 2*(Number(this.panneau.thickness)||0)*ratio);
-        const titreLargeur = Math.max(1, w - this.decalages.AccesTitle*ratio - largeurCroix - 2*espace);
-        const hTitre = this.ajusterTexte(c("AccesTitle"),m.AccesTitle,titreLargeur);
-        this.fixer(c("AccesTitle"),"left",this.decalages.AccesTitle*ratio);
-        const disponibleCorps = Math.max(1, w-barre, this.policesHorizontales ? largeur.requise-barre-2*espace-2*(Number(this.panneau.thickness)||0)*ratio : 0);
-        if (this.policesHorizontales) {
-            const contenu = this.a.contenu;
-            if (largeur.limiteAtteinte) this.fixer(contenu,"width",disponibleCorps+barre);
-            else if (contenu.width !== "100%") contenu.width = "100%";
-        }
-        const largeurUtile = Math.max(1, disponibleCorps-2*marge);
-        const enLigne = largeurLibelles + groupe + ecartCommandes <= largeurUtile;
-        const largeurGauche = enLigne ? largeurLibelles : largeurUtile;
-        const xTaille = marge + this.aligner(this.alignements.taille,largeurUtile,enLigne ? largeurLibelles+ecartCommandes+groupe : largeurUtile);
-        const hValeur = Math.max(m.AcValTxt.hauteur,this.base("AcValTxt","height",40));
-        const hMoins = largeurMoins, hPlus = largeurPlus;
-        this.fixer(c("AcMinusBtn"),"width",largeurMoins); this.fixer(c("AcMinusBtn"),"height",hMoins);
-        this.fixer(c("AcPlusBtn"),"width",largeurPlus); this.fixer(c("AcPlusBtn"),"height",hPlus);
-        const hBoutons = Math.max(hMoins,hPlus,hValeur);
-        const groupeSurDeuxLignes = groupe > largeurUtile;
-        const groupeSurTroisLignes = groupeSurDeuxLignes && largeurMoins+largeurPlus+espace > largeurUtile;
-        const hauteurGroupe = groupeSurTroisLignes ? hMoins+hPlus+hValeur+2*espace : groupeSurDeuxLignes ? hBoutons+hValeur+espace : hBoutons;
-        let haut = marge;
-        const titre = c(libelles[0]);
-        const hEntete = this.ajusterTexte(titre,m[libelles[0]],largeurUtile);
-        this.fixer(titre,"left",marge); this.fixer(titre,"top",haut);
-        haut += hEntete+E.titreTaille*ratio;
-        const t = c(libelles[1]);
-        const h = this.ajusterTexte(t,m[libelles[1]],largeurGauche);
-        this.fixer(t,"left",xTaille);
-        this.fixer(t,"top",enLigne ? haut+Math.max(0,(hauteurGroupe-h)/2) : haut);
-        const hautGroupe = enLigne ? haut+Math.max(0,(h-hauteurGroupe)/2) : haut+h+ecartCommandes;
-        haut += (enLigne ? Math.max(h,hauteurGroupe) : h+ecartCommandes+hauteurGroupe) + E.taillePolice*ratio;
-        const xGroupe = enLigne ? xTaille+largeurLibelles+ecartCommandes : marge+this.aligner(this.alignements.taille,largeurUtile,Math.min(groupe,largeurUtile));
-        this.fixer(c("AcMinusBtn"),"left",xGroupe);
-        this.fixer(c("AcMinusBtn"),"top",hautGroupe+(groupeSurTroisLignes ? 0 : (hBoutons-hMoins)/2));
-        this.fixer(c("AcPlusBtn"),"left",groupeSurTroisLignes ? xGroupe : groupeSurDeuxLignes ? xGroupe+largeurMoins+espace : xGroupe+largeurMoins+valeur+2*espace);
-        this.fixer(c("AcPlusBtn"),"top",groupeSurTroisLignes ? hautGroupe+hMoins+espace : hautGroupe+(hBoutons-hPlus)/2);
-        this.fixer(c("AcValTxt"),"width",Math.min(valeur,largeurUtile));
-        this.fixer(c("AcValTxt"),"height",hValeur);
-        this.fixer(c("AcValTxt"),"left",groupeSurDeuxLignes ? xGroupe : xGroupe+largeurMoins+espace);
-        this.fixer(c("AcValTxt"),"top",groupeSurTroisLignes ? hautGroupe+hMoins+hPlus+2*espace : groupeSurDeuxLignes ? hautGroupe+hBoutons+espace : hautGroupe+(hBoutons-hValeur)/2);
-        const libellePolice = c("AcPoliCaraTxt");
-        const xLibellePolice = this.decalages.AcPoliCaraTxt*ratio;
-        const hLibellePolice = this.ajusterTexte(libellePolice,m.AcPoliCaraTxt,Math.max(1,disponibleCorps-xLibellePolice-marge));
-        this.fixer(libellePolice,"left",xLibellePolice); this.fixer(libellePolice,"top",0);
-        const ecartColonnes = E.colonnesPolice*ratio, ecartRangees = E.rangeesPolice*ratio;
-        const largeurCellule = Math.max(...largeursPolice), hauteurCellule = Math.max(...hauteurPolice);
-        const nbColonnes = this.policesHorizontales ? 4 : 2*largeurCellule+ecartColonnes <= largeurUtile ? 2 : 1;
-        const nbRangees = Math.ceil(police.length/nbColonnes);
-        // La grille GUI reste en place. En largeur extrême, passer à une colonne.
-        if (nbColonnes !== this.colonnesPolice) {
-            for (const n of police) this.zonePolices.removeControl(c(n));
-            while (this.zonePolices.rowCount > nbRangees) this.zonePolices.removeRowDefinition(this.zonePolices.rowCount-1);
-            while (this.zonePolices.columnCount > nbColonnes) this.zonePolices.removeColumnDefinition(this.zonePolices.columnCount-1);
-            while (this.zonePolices.rowCount < nbRangees) this.zonePolices.addRowDefinition(1,false);
-            while (this.zonePolices.columnCount < nbColonnes) this.zonePolices.addColumnDefinition(1,false);
-            police.forEach((n,i)=>this.zonePolices.addControl(c(n),Math.floor(i/nbColonnes),i%nbColonnes));
-            this.colonnesPolice = nbColonnes;
-        }
-        const largeurZone = nbColonnes*largeurCellule+(nbColonnes-1)*ecartColonnes;
-        const hApercus = nbRangees*hauteurCellule+(nbRangees-1)*ecartRangees;
-        const G = BABYLON.GUI.Control;
-        police.forEach((n,i)=>{
-            const b=c(n);
-            b.horizontalAlignment=G.HORIZONTAL_ALIGNMENT_LEFT;
-            b.verticalAlignment=this.policesHorizontales ? G.VERTICAL_ALIGNMENT_CENTER : G.VERTICAL_ALIGNMENT_TOP;
-            this.fixer(b,"width",this.policesHorizontales ? largeurCellule : largeursPolice[i]); this.fixer(b,"height",this.policesHorizontales ? hauteurCellule : hauteurPolice[i]);
-            this.fixer(b,"left",0); this.fixer(b,"top",0);
-        });
-        if (!this.policesHorizontales) {
-        for (let i=0;i<nbColonnes;i++) {
-            const v=(largeurCellule+(i<nbColonnes-1?ecartColonnes:0))/largeurZone;
-            const d=this.zonePolices.getColumnDefinition(i);
-            if(d.isPixel||Math.abs(d.value-v)>1e-6)this.zonePolices.setColumnDefinition(i,v,false);
-        }
-        this.definirLignes(this.zonePolices,Array.from({length:nbRangees},(_,i)=>hauteurCellule+(i<nbRangees-1?ecartRangees:0)));
-        }
-        this.fixer(this.zonePolices,"left",marge+this.aligner(this.alignements.polices,largeurUtile,largeurZone));
-        this.fixer(this.zonePolices,"top",hLibellePolice+E.policeApercus*ratio);
-        // Le StackPanel horizontal conserve son espacement natif. Sa boîte
-        // dispose de toute la largeur utile et d'une réserve d'arrondi ; ne pas
-        // rogner les enfants à la limite du StackPanel (le ScrollViewer reste clipé).
-        if(this.policesHorizontales) {
-            this.zonePolices.clipChildren=false;
-            this.zonePolices.clipContent=false;
-        }
-        this.fixer(this.zonePolices,"width",this.policesHorizontales ? Math.max(largeurZone+4*ratio,largeurUtile) : largeurZone);
-        this.fixer(this.zonePolices,"height",hApercus);
-        const hPolice = hLibellePolice+E.policeApercus*ratio+hApercus+E.policeEspacement*ratio;
-        const ligne = c("AcEspaTextStaPan");
-        const hSwitch = Math.max(switchTxt?.hauteur || 0, this.hauteurInterrupteur, (switchTxt?.taille || 0)*1.3)+Math.max(E.bas,4)*ratio;
-        this.fixer(ligne,"left",this.decalages.AcEspaTextStaPan*ratio); this.fixer(ligne,"top",0);
-        this.fixer(ligne,"width",Math.max(1,disponibleCorps-this.decalages.AcEspaTextStaPan*ratio-marge)); this.fixer(ligne,"height",hSwitch);
-        this.definirLignes(this.section,[haut,hPolice,hSwitch]);
-        const hSection = haut+hPolice+hSwitch;
-        const autresHauteurs = this.placerSections(sections, largeurUtile, marge, ratio);
-        const hReset = m.AccesReintBtnTxt ? this.ajusterTexte(c("AccesReintBtnTxt"),m.AccesReintBtnTxt,Math.max(1,largeur.cible*.95-2*espace)) + 2*espace : 0;
-        // Réserver le scroll d'origine sans répartir l'excédent dans TEXTE.
-        const hauteursCorps = this.a.reserverDisposition({
-            hauteurTitre: Math.max(hTitre,Number(croix?.heightInPixels)||0)+2*espace,
-            hauteurReset:hReset, hauteurCorps:hSection, hauteurPanneau:panel.height,
-            calculerCorps: base => autresHauteurs.length ? [hSection,...autresHauteurs] : repartirHauteursAccess(hSection,base,this.a.lignesContenu,ratio)
-        });
-        if (hauteursCorps) this.definirLignes(this.a.contenu,hauteursCorps);
-        this.interrupteur?.()?.invaliderMesures?.();
-        this.diagnostic = { ...largeur, largeurLibelles, largeurGroupe:groupe, hauteurTitre:hTitre,
-            retourLigneCommandes: !enLigne, retourLignePolices: nbColonnes === 1, manquePlaceBoutons: Math.max(largeurMoins,largeurPlus,valeur,...largeursPolice) > largeurUtile };
-        this.texture.markAsDirty?.();
     }
 }

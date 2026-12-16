@@ -1,3 +1,4 @@
+import { lireReferencePx } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { graphemesTexte, mesurerTexteAvecEspacement } from "../../Domain/interface/EspacementGrasProportionnel.js";
 
 // Une seule mesure pour le positionnement et la découpe : même tracking que le rendu.
@@ -17,12 +18,15 @@ export function decouperTexteEnLigne(texte, largeur, mesurer) {
     return lignes;
 }
 
-export function calculerDispositionEnLigne({ texte, largeur, taille, mesurer, hauteurLigne, ascPolice, metriques, regle, reserve = 0, decalageY = 0 }) {
-    const largeurBouton = taille * regle.largeurRatio;
-    const hauteurBouton = taille * regle.hauteurRatio;
+export function calculerDispositionEnLigne({ texte, largeur, taille, mesurer, hauteurLigne, ascPolice, metriques, regle, reserve = 0, decalageY = 0, reference = null }) {
+    const largeurBouton = reference?.largeur ?? taille * regle.largeurRatio;
+    const hauteurBouton = reference?.hauteur ?? taille * regle.hauteurRatio;
     const ecart = regle.espacementRenduPx ?? taille * regle.espacementRatio;
     const largeurTexte = mesurer(texte) + reserve * 2;
-    const enLigne = largeurTexte + ecart + largeurBouton <= largeur;
+    // La position native est prioritaire tant que le libellé et le bouton tiennent.
+    const positionReference = reference ? Math.min(Math.max(0, reference.gauche), Math.max(0, largeur - largeurBouton)) : 0;
+    const gaucheEnLigne = Math.max(positionReference, largeurTexte + ecart);
+    const enLigne = gaucheEnLigne + largeurBouton <= largeur;
     const largeurLibelle = enLigne ? largeurTexte : largeur;
     const lignes = enLigne ? [texte] : decouperTexteEnLigne(texte, Math.max(1, largeur - reserve * 2), mesurer);
     const hauteurTexte = Math.max(hauteurLigne, lignes.length * hauteurLigne) + reserve * 2;
@@ -33,7 +37,7 @@ export function calculerDispositionEnLigne({ texte, largeur, taille, mesurer, ha
     const decalage = Math.max(0, -hautBouton);
     const hauteur = Math.max(decalage + hauteurTexte, decalage + hautBouton + hauteurBouton);
     return { enLigne, lignes, largeurLibelle, hauteurTexte, largeurBouton, hauteurBouton,
-        gaucheBouton: enLigne ? largeurTexte + ecart : 0, hautBouton: hautBouton + decalage,
+        gaucheBouton: enLigne ? gaucheEnLigne : positionReference, hautBouton: hautBouton + decalage,
         hautTexte: decalage + reserve, hauteur, ecart, centreOptique: centre + decalage };
 }
 
@@ -43,6 +47,16 @@ export class ServicePositionnementEnLigneGUI {
         Object.assign(this, { texture, ligne, texte, controle, regle, assurerHauteur });
         this.reglages = {};
         this.alignementReference = ligne?.horizontalAlignment ?? 0;
+        // Capturer avant tout déplacement : un StackPanel horizontal place le bouton
+        // après la largeur du libellé et son espacement, indépendamment de left.
+        const largeur = lireReferencePx(controle, "width", NaN);
+        const hauteur = lireReferencePx(controle, "height", NaN);
+        const largeurLibelle = lireReferencePx(texte, "width", NaN);
+        const gauche = ligne?.isVertical === false && Number.isFinite(largeurLibelle)
+            ? largeurLibelle + lireReferencePx(ligne, "spacing", 0)
+            : lireReferencePx(controle, "left", NaN);
+        this.reference = largeur > 0 && hauteur > 0 && Number.isFinite(gauche)
+            ? { largeur, hauteur, gauche, largeurLibelle } : null;
     }
 
     installer() {
@@ -153,7 +167,8 @@ export class ServicePositionnementEnLigneGUI {
             mesure.actualBoundingBoxLeft ?? 0, (mesure.actualBoundingBoxRight ?? 0) - mesurer(texte))) + 1;
         const decalageY = (this.reglages.decalageY ?? this.regle.decalageOptiqueYPx ?? 0) * ratio;
         const d = calculerDispositionEnLigne({ texte, largeur, taille, mesurer, hauteurLigne,
-            ascPolice, metriques, regle: { ...this.regle, espacementRenduPx: this.regle.espacementPx == null ? undefined : this.regle.espacementPx*ratio }, reserve: this.reserve, decalageY });
+            ascPolice, metriques, regle: { ...this.regle, espacementRenduPx: this.regle.espacementPx == null ? undefined : this.regle.espacementPx*ratio }, reserve: this.reserve, decalageY,
+            reference: this.reference && Object.fromEntries(Object.entries(this.reference).map(([k, v]) => [k, v * ratio])) });
         const ancienne = this.disposition;
         this.disposition = d;
         // Réserver la place avant le rendu suivant. Ne jamais réduire la police.
@@ -163,7 +178,7 @@ export class ServicePositionnementEnLigneGUI {
         this.definirPx(this.conteneur, "height", h);
         this.definirPx(t, "width", Math.max(1, d.largeurLibelle - this.reserve));
         this.definirPx(t, "height", d.hauteurTexte - this.reserve);
-        const largeurGroupe = d.enLigne ? d.gaucheBouton + d.largeurBouton : Math.max(d.largeurLibelle,d.largeurBouton);
+        const largeurGroupe = d.enLigne ? d.gaucheBouton + d.largeurBouton : Math.max(d.largeurLibelle,d.gaucheBouton + d.largeurBouton);
         const reste = Math.max(0,largeur-largeurGroupe);
         const x = this.alignementReference === 1 ? reste : this.alignementReference === 2 ? reste/2 : 0;
         this.definirPx(t, "left", x+this.reserve);

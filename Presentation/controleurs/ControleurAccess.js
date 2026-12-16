@@ -28,7 +28,7 @@ import { constantesInterface, obtenirThemeInterface } from "../../Configuration/
  * la fenêtre via AccessCheckBtn.
  */
 export class ControleurAccess {
-    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, synchroniserPreferencesRestaurees, toggleAccessUC, changerEspacementTexteUC, changerGrandCurseurUC, serviceCurseurGUI, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
+    constructor({ etatApplication, changerPourcentageTexteUC, reinitialiserAccessibiliteUC, synchroniserPreferencesRestaurees, toggleAccessUC, changerEspacementTexteUC, changerGrandCurseurUC, changerGrasUC, synchroniserAncienGras, serviceCurseurGUI, serviceStyleInterfaceGUI, changerPoliceUC, chargerPolice, synchroniserAncienMenuPolice }) {
         this.etatApplication = etatApplication;
         this.changerPourcentageTexteUC = changerPourcentageTexteUC;
         this.reinitialiserAccessibiliteUC = reinitialiserAccessibiliteUC;
@@ -36,6 +36,8 @@ export class ControleurAccess {
         this.toggleAccessUC = toggleAccessUC;
         this.changerEspacementTexteUC = changerEspacementTexteUC;
         this.changerGrandCurseurUC = changerGrandCurseurUC;
+        this.changerGrasUC = changerGrasUC;
+        this.synchroniserAncienGras = synchroniserAncienGras;
         this.serviceCurseurGUI = serviceCurseurGUI;
         this.changerPoliceUC = changerPoliceUC;
         this.chargerPolice = chargerPolice;
@@ -303,8 +305,8 @@ export class ControleurAccess {
                 this.synchroniserVisibiliteReinitialiser();
             });
         }
-        // Les deux interrupteurs utilisent le même rendu que l’espacement.
-        for (const [nom, cle] of [["AcGrandCurBtn", "interrupteurGrandCurseur"], ["AcLectVoBtn", "interrupteurLectureVocale"]]) {
+        // Les autres interrupteurs utilisent le même rendu que l’espacement.
+        for (const [nom, cle] of [["AcGrasTextBtn", "interrupteurGras"], ["AcGrandCurBtn", "interrupteurGrandCurseur"], ["AcLectVoBtn", "interrupteurLectureVocale"]]) {
             const controle = chercher(nom);
             if (!controle || this[cle]) continue;
             const texte = chercher(`${nom}Txt`);
@@ -315,7 +317,15 @@ export class ControleurAccess {
                 texte.metadata = { ...texte.metadata, texteOriginal: "", nePasAutoFit: true, nePasAccessibilite: true };
             }
             this[cle] = new ServiceInterrupteurGUI(controle, constantesInterface.panneauAccessibilite.interrupteur);
-            if (nom === "AcGrandCurBtn") {
+            if (nom === "AcGrasTextBtn") {
+                controle.onPointerClickObservable?.add(() => {
+                    this.changerGrasUC.executer(this.etatApplication.interface.parametres.gras !== true);
+                    this.synchroniserAncienGras?.();
+                    this.synchroniserInterrupteur(true);
+                    this.forcerRafraichissementTexteApresToggle();
+                    this.synchroniserVisibiliteReinitialiser();
+                });
+            } else if (nom === "AcGrandCurBtn") {
                 controle.onPointerClickObservable?.add(() => {
                     this.changerGrandCurseurUC.executer(this.etatApplication.interface.parametres.grandCurseur !== true);
                     this.synchroniserInterrupteur(true);
@@ -340,6 +350,7 @@ export class ControleurAccess {
             this.obtenirThemeActif()?.boutonFond ?? "#FFFFFF");
         const actif = this.etatApplication.interface.parametres.grandCurseur === true;
         const theme = this.obtenirThemeActif();
+        this.interrupteurGras?.synchroniser(this.etatApplication.interface.parametres.gras === true, theme?.boutonTexte ?? "#000000", animer, theme?.boutonFond ?? "#FFFFFF");
         this.interrupteurGrandCurseur?.synchroniser(actif, theme?.boutonTexte ?? "#000000", animer, theme?.boutonFond ?? "#FFFFFF");
         this.interrupteurLectureVocale?.synchroniser(false, theme?.boutonTexte ?? "#000000", false, theme?.boutonFond ?? "#FFFFFF");
         this.serviceCurseurGUI?.synchroniser(actif);

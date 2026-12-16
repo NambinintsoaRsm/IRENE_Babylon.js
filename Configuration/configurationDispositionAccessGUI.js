@@ -46,3 +46,12 @@ export function lireDispositionAccessGUI(trouver) {
 
 // Palette fonctionnelle du curseur de fond, indépendante du thème.
 export const couleurCurseurFond = "#2045E8FF";
+
+// Politique dynamique uniquement. Les dimensions et marges initiales restent dans le GUI.
+export const adaptationDispositionAccessGUI = Object.freeze({
+    coefficientMarges: 0, // 0 = fixe, 1 = proportionnel au texte
+    coefficientEspacements: 0,
+    ecartMinimalPx: 9,
+    reserveCommandesPx: 6, // réserve à droite de la rangée − / % / + (px GUI)
+    largeurMinSliderPx: 180
+});

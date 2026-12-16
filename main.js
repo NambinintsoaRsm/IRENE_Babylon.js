@@ -181,7 +181,9 @@ const NOMS_GUI = Object.freeze({
         grisClairBtn: "GrisBtn",
         grisFonceBtn: "GrisFoncBtn",
         bordureBoutonSlider: "BdTaiBoutonSli",
+        bordureBoutonValeurTxt: "BdTaiBouValTxt",
         bordureMenuSlider: "BdTaiMenuSli",
+        bordureMenuValeurTxt: "BdTaiMenValTxt",
         reinitialiserBtn: "MenuReintBtn"
     },
 
@@ -213,6 +215,7 @@ const NOMS_GUI = Object.freeze({
             "ContCouleurOptBtn"
         ],
         epaisseurSlider: "ContEpaiSlider",
+        epaisseurValeurTxt: "ContEpaiValTxt",
         couleurs: ["ContBtn1", "ContBtn2", "ContBtn3", "ContBtn4", "ContBtn5", "ContBtn6", "ContBtn7", "ContBtn8"]
     },
 
@@ -309,8 +312,8 @@ function recupererTousLesControles(advancedTexture) {
         "LumTypBtn0", "LumTypBtn0Txt",
         "LumTypBtn1", "LumTypBtn1Txt",
         "LumTypBtn2", "LumTypBtn2Txt",
-        "LumIntSlider", "LumIntTxt",
-        "LumTempSlider", "LumTempTxt",
+        "LumIntSlider", "LumIntValTxt", "LumIntTxt",
+        "LumTempSlider", "LumTempValTxt", "LumTempTxt",
         "LumReintBtn", "LumReintBtnTxt",
         "EspaceRect",
 
@@ -1188,6 +1191,11 @@ async function main() {
         },
         changerEspacementTexteUC: new ChangerEspacementTexteUC(etatApplication),
         changerGrandCurseurUC: new ChangerGrandCurseurUC(etatApplication),
+        changerGrasUC,
+        synchroniserAncienGras: () => controleurInterface.mettreAJourCocheGras(
+            obtenir(etatApplication.gui.controles, "PoliGrasBtnTxt"),
+            etatApplication.interface.parametres.gras
+        ),
         serviceCurseurGUI: new ServiceCurseurGUI(canvas),
         changerPoliceUC,
         chargerPolice: police => controleurInterface.chargerPoliceSiPossible(police),
@@ -1380,7 +1388,9 @@ async function main() {
                 serviceStyleInterfaceGUI.appliquerBorduresBoutons(etatApplication, valeur);
             }
             const slider = chercher(menus ? noms.bordureMenuSlider : noms.bordureBoutonSlider);
+            const texte = chercher(menus ? noms.bordureMenuValeurTxt : noms.bordureBoutonValeurTxt);
             if (slider && slider.value !== valeur) slider.value = valeur;
+            controleurInterface.afficherValeurBordure(texte, valeur);
             serviceTexteResponsiveGUI.planifierAjustement();
             return lireBorduresConsole();
         };
@@ -1747,7 +1757,8 @@ function brancherContours(controleur) {
     if (boutonCouleurOptimale) controleur.brancherCouleurAdaptative(boutonCouleurOptimale);
 
     controleur.brancherSliderEpaisseur({
-        slider: obtenir(c, n.epaisseurSlider)
+        slider: obtenir(c, n.epaisseurSlider),
+        texteValeur: obtenir(c, n.epaisseurValeurTxt)
     });
 
 
