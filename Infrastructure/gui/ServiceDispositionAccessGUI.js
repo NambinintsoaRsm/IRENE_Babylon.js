@@ -9,6 +9,18 @@ export function calculerLargeurAccess({ proportionnelle, minimums, maximum }) {
     return { requise, cible: Math.min(requise, maximum), limiteAtteinte: requise > maximum };
 }
 
+/** Décalage intérieur en pixels de rendu, avec la même portion apparente en haut et sur le côté. */
+export function calculerAncrageAccess({parent, panneau, quitter, boutons, gauche, reference=0}) {
+    const valide = m => m && [m.left,m.top,m.width,m.height].every(Number.isFinite) && m.width>0 && m.height>0;
+    if (!valide(parent) || !valide(panneau) || !valide(quitter)) return Math.max(0,reference);
+    const bord = gauche ? parent.left : parent.left+parent.width;
+    const visibles = boutons.filter(m => valide(m) && m.left < parent.left+parent.width && m.left+m.width > parent.left);
+    if (!visibles.length || quitter.left >= parent.left+parent.width || quitter.left+quitter.width <= parent.left) return Math.max(0,reference);
+    const apparent = Math.min(quitter.height, Math.max(0,panneau.top-quitter.top));
+    const externe = gauche ? Math.min(...visibles.map(m=>m.left)) : Math.max(...visibles.map(m=>m.left+m.width));
+    return Math.max(0,Math.min(parent.width-1, (gauche ? externe-bord : bord-externe)+apparent));
+}
+
 /** Largeur de la rangée de commandes, en pixels de rendu. */
 export function calculerLargeurCommandesAccess({largeurs, espacement, padding=0, reserve=0, ratio=1}) {
     const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
@@ -88,7 +100,7 @@ export class ServiceDispositionAccessGUI {
         const polices=["AcPoliCaraBtn","AcPoliCaraBtn1","AcPoliCaraBtn2","AcPoliCaraBtn3"].map(n=>({n,...buttonSize(n)}));
         const spacing=(g)=>Math.max(0,lireReferencePx(g,"spacing",0))*r;
         // Les espacements des StackPanels restent natifs : les références sont capturées une seule fois.
-
+        
         for(const [g,v] of this.spacings)if(g&&Math.abs(g.spacing-v*esp)>.01)g.spacing=v*esp;
         // Les deux boutons circulaires gardent le même diamètre. Les dimensions
         // mesurées comprennent la marge typographique, mais pas leur bordure.
@@ -135,7 +147,18 @@ export class ServiceDispositionAccessGUI {
         const botW=Math.max(mt("AcScrBoGrTitle").largeur,mt("PositionMenuTxt").largeur+gap+navW,switchW);
         const title=mt("AccesTitle"), croix=px("AccesFermBtn","width"), titleLeft=px("AccesTitle","left");
         const ref=this.a.largeur, proportionnelle=ref.endsWith("%")?parseFloat(ref)*disponible/100:parseFloat(ref)*r;
-        const maximum=Math.max(1,Math.min(disponible*(this.a.configuration.largeurMaxRatio??.98),disponible-2*Math.abs(Number(this.panneau.leftInPixels)||0)-2));
+        const gauche=this.panneau.horizontalAlignment===0;
+        const refLeft=this.a.decalagePanneau??"0px";
+        const reference=Math.abs(parseFloat(refLeft)||0)*(refLeft.endsWith("%")?disponible/100:r);
+        const menu=c("MainMenuRect");
+        const chercher=(racine,nom)=>racine?.name===nom?racine:(racine?.children??[]).map(x=>chercher(x,nom)).find(Boolean);
+        const mesure=n=>chercher(menu,n)?._currentMeasure;
+        const mm=menu?._currentMeasure;
+        // Ne pas suivre un menu latéral replié ou en cours de translation hors écran.
+        const menuAncre=menu?.isVisible!==false && mm && parent && (gauche ? Math.abs(mm.left-parent.left) : Math.abs(mm.left+mm.width-parent.left-parent.width))<=2*r;
+        const retrait=menuAncre?calculerAncrageAccess({parent,panneau:panel,quitter:mesure("FermBtn"),boutons:["ImpBtn","AppBtn","LoupeBtn"].map(mesure),gauche,reference}):reference;
+        this.fixer(this.panneau,"left",gauche?retrait:-retrait);
+        const maximum=Math.max(1,Math.min(disponible*(this.a.configuration.largeurMaxRatio??.98),disponible-retrait-2*r));
         const bodyW=Math.max(...[topW,couW,bordW,botW].map((w,i)=>w+sectionPad(this.sections[i]).x));
         const largeur=calculerLargeurAccess({proportionnelle,maximum,minimums:[bodyW+extra,(title.largeur+titleLeft+croix+gap)/.96,mt("AccesReintBtnTxt").largeur/this.ratioResetLargeur+extra]});
         this.fixer(this.panneau,"width",largeur.cible);

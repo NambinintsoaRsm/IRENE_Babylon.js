@@ -715,8 +715,7 @@ function installerGestionBoutonsFlottants({ etatApplication, scene, serviceLoupe
         "ContoRect",
         "TextuRect",
         "LumRect",
-        "ModelRect",
-        "AccesRect"
+        "ModelRect"
     ];
 
     const controles = () => etatApplication?.gui?.controles ?? {};
@@ -830,16 +829,21 @@ function installerGestionBoutonsFlottants({ etatApplication, scene, serviceLoupe
         dernierControleMs = maintenant;
 
         const masquer = doitMasquerBoutons();
-        const disponible = !masquer;
+        const accessOuvert = controleEffectivementVisible(obtenirControle("AccesRect"));
+        const disponible = !masquer && !accessOuvert;
+        // La loupe appartient à la pile latérale, pas au pied du menu.
+        // Accessibilité seule ne doit pas la faire disparaître ni la désactiver.
+        const loupeDisponible = !masquer;
 
         if (masquer && serviceLoupe3D?.actif) {
             serviceLoupe3D.desactiver?.();
         }
 
-        if (dernierEtat === disponible) return;
-        dernierEtat = disponible;
+        const signature = `${disponible}:${loupeDisponible}`;
+        if (dernierEtat === signature) return;
+        dernierEtat = signature;
 
-        nomsBoutonsFlottants.forEach((nom) => appliquerDisponibilite(obtenirControleMenu(nom), disponible));
+        nomsBoutonsFlottants.forEach((nom) => appliquerDisponibilite(obtenirControleMenu(nom), nom === "LoupeBtn" ? loupeDisponible : disponible));
 
         if (botGrid) {
             botGrid.isVisible = disponible;
