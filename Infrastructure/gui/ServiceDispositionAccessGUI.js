@@ -267,7 +267,7 @@ export class ServiceDispositionAccessGUI {
         // Avances Canvas identiques au dessin MSDF ; la marge couvre également les quads
         // de l’atlas (bornes conservatrices), sans changer la politique de taille du GUI.
         const msdf = mesurerDebordementMSDF(t, texte, this.ctx);
-        const largeurTexte=mesurer(texte);
+        const largeurTexte=msdf?.largeur ?? mesurer(texte);
         const margeCanvas = Math.max(3, taille * .08, Number(t.outlineWidth) || 0) + Math.max(0, m.actualBoundingBoxLeft || 0, (m.actualBoundingBoxRight || 0) - largeurTexte);
         const marge = Math.ceil(Math.max(margeCanvas, msdf?.gauche || 0, msdf?.droite || 0));
         const hauteur = Math.ceil(Math.max(taille * 1.15, Number(t._fontOffset?.height) || 0, (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0), (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0), (msdf?.ascent || 0) + (msdf?.descent || 0)) + marge * 2);

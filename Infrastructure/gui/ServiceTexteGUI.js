@@ -3,7 +3,8 @@ import { ServiceCentreTxtBtnsGUI } from "./ServiceCentreTxtBtnsGUI.js";
 import { calculerTaillePolicePx } from "../../Domain/interface/CalculTaillePolice.js";
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { ratioEspacementGras } from "../../Domain/interface/EspacementGrasProportionnel.js";
-import { configurerRenduEspacementGras } from "./RenduEspacementGrasGUI.js";
+import { configurerRenduEspacementGras, installerRenduMSDFTexture } from "./RenduEspacementGrasGUI.js";
+import { commencerAnimationMSDF, terminerAnimationMSDF, noterImageAnimationMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
 
 /**
  * Service de gestion du texte de l'interface Babylon GUI.
@@ -137,6 +138,7 @@ export class ServiceTexteGUI {
         const parametresMetier = etatApplication?.interface?.parametres;
 
         if (!advancedTexture || !parametresMetier) return;
+        installerRenduMSDFTexture(advancedTexture);
         const parametres = this.pourcentageVisuelFige == null ? parametresMetier
             : { ...parametresMetier, pourcentageTexte: this.pourcentageVisuelFige };
         this.dernierPourcentageApplique = parametres.pourcentageTexte ?? 100;
@@ -193,17 +195,21 @@ export class ServiceTexteGUI {
         if (this.animationEspacement != null) cancelAnimationFrame(this.animationEspacement);
         this.animationEspacement = null;
         const duree = constantesInterface.transitionEspacementMs ?? 200;
+        const texture = etatApplication.gui.advancedTexture;
         if (depart === cible || duree <= 0 || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || typeof requestAnimationFrame !== "function") {
             this.progressionEspacement = cible;
+            terminerAnimationMSDF(texture, "espacement");
             return;
         }
         this.progressionEspacement = depart;
-        const texture = etatApplication.gui.advancedTexture;
+        commencerAnimationMSDF(texture, "espacement");
         let debut;
         const etape = instant => {
             debut ??= instant;
             const t = Math.min(1, (instant - debut) / duree);
-            this.progressionEspacement = depart + (cible - depart) * (1 - (1 - t) ** 3);
+            noterImageAnimationMSDF(texture, instant);
+            this.progressionEspacement = t === 1 ? cible : depart + (cible - depart) * (1 - (1 - t) ** 3);
+            if (t === 1) terminerAnimationMSDF(texture, "espacement");
             const textes = new Set();
             for (const c of texture.getDescendants()) {
                 if (c instanceof BABYLON.GUI.TextBlock) textes.add(c);
@@ -212,7 +218,9 @@ export class ServiceTexteGUI {
             for (const texte of textes) {
                 const meta = texte.metadata;
                 if (!Number.isFinite(meta?.ratioEspacementBase) || this.estTexteExcluTaille(texte)) continue;
-                configurerRenduEspacementGras(texte, meta.ratioEspacementBase + this.progressionEspacement * ratioEspacementGras(constantesInterface.espacementSupplementaire));
+                const ratio = meta.ratioEspacementBase + this.progressionEspacement * ratioEspacementGras(constantesInterface.espacementSupplementaire);
+                if (meta.trackingGrasRatio === ratio) continue;
+                configurerRenduEspacementGras(texte, ratio);
                 delete meta.signatureAutoFit;
             }
             this.centrageOptiqueBoutons.planifierCentrage();

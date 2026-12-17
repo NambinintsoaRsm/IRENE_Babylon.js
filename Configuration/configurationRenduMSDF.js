@@ -1,6 +1,5 @@
-// Lot 7.5 : panneau de bienvenue et ensemble des libellés du menu d’accessibilité.
-// Les pictogrammes de fermeture et les autres menus restent en Canvas.
-// 'canvas' = désactivé ; 'msdf' = pilote avec diagnostic ; 'auto' = repli silencieux.
+// Lot 7.6 : tous les TextBlock compatibles de la texture GUI.
+// 'canvas' = désactivé ; 'msdf' = automatique avec diagnostic ; 'auto' = repli silencieux.
 export const configurationRenduMSDF = Object.freeze({
     mode: 'msdf',
     dossierAtlas: new URL('../assets/fonts/msdf/', import.meta.url).href,
@@ -8,14 +7,10 @@ export const configurationRenduMSDF = Object.freeze({
     activerGras: true,
     seuilNormal: 0.50,
     seuilGras: 0.44,
-    textesPilotes: Object.freeze([
-        'BienvMainTxtTop', 'BienvMainTxtBot', 'AccesTitle',
-        'AcScrToGrTopTxtTop', 'AcScrCoGrTitle', 'MenuTailleBordTxt', 'AcScrBoGrTitle',
-        'AcScrToGrTopTxtMid', 'AcPoliCaraTxt', 'AcEspaTextTxt', 'AcGrasTextTxt',
-        'AcPoliCaraBtnRectTxt', 'AcPoliCaraBtn1RectTxt', 'AcPoliCaraBtn2RectTxt', 'AcPoliCaraBtn3RectTxt',
-        'AcMinusBtnTxt', 'AcValTxt', 'AcPlusBtnTxt',
-        'AcScrMiCoulMenGr', 'CoulFonTxt', 'BdTaiMenuTxt', 'BdTaiBoutonTxt',
-        'PositionMenuTxt', 'GaucheBtnText', 'DroitBtnText', 'AcGrandCurTxt', 'AcLectVoTxt', 'AccesReintBtnTxt'
+    // Exceptions explicites de rendu, et non liste des textes à activer.
+    // Les flèches et croix sont également exclues via constantesInterface.
+    textesCanvas: Object.freeze([
+        'LoupeBtnTxt', 'AccesBtnTxt', 'ImpDropBtnTxt', 'AppDropBtnTxt', 'ImpoFermBtnIco'
     ]),
     polices: Object.freeze({
         Arial: Object.freeze({ atlas: 'Arial.json', dilate: -0.10, dilateGras: 0, douceur: 1, nettete: 1, baselineEm: 0 }),
@@ -26,10 +21,12 @@ export const configurationRenduMSDF = Object.freeze({
     // Désactivable pour une comparaison A/B avec le rendu exact à chaque image.
     performance: Object.freeze({
         reutiliserPendantAnimation: true,
+        reutiliserGlyphesPendantEspacement: true,
+        maximumOctetsGlyphes: 8 * 1024 * 1024,
         ratioMaximumReutilisation: 1.4,
         conserverTamponWebGL: true,
         maximumMesures: 384,
         diagnostic: false
     }),
-    cache: Object.freeze({ maximumEntrees: 128, maximumOctets: 32 * 1024 * 1024 })
+    cache: Object.freeze({ maximumEntrees: 256, maximumOctets: 32 * 1024 * 1024 })
 });

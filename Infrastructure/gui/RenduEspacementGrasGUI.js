@@ -1,8 +1,35 @@
+import { configurationRenduMSDF } from "../../Configuration/configurationRenduMSDF.js";
 import {
     graphemesTexte,
     mesurerTexteAvecEspacement
 } from "../../Domain/interface/EspacementGrasProportionnel.js";
-import { estTextePiloteMSDF, essayerRenduMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
+import { estTexteEligibleMSDF, essayerRenduMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
+
+// Le crochet de secours couvre aussi les TextBlock ajoutés après l'application
+// des paramètres (ex. noms de modèles). Il est limité aux textures enregistrées.
+// Aucun parcours supplémentaire de l'arbre GUI à chaque frame.
+const texturesMSDF = new WeakSet();
+const prototypesInstalles = new WeakSet();
+export function installerRenduMSDFTexture(texture) {
+    if (configurationRenduMSDF.mode === "canvas") return false;
+    const proto = globalThis.BABYLON?.GUI?.TextBlock?.prototype;
+    if (!texture || !proto || typeof proto._drawText !== "function") return false;
+    if (texturesMSDF.has(texture)) return true;
+    if (!prototypesInstalles.has(proto)) {
+        const dessinNatif = proto._drawText;
+        proto._drawText = function (texte, largeur, y, contexte) {
+            // Le rendu personnalisé d'une instance a déjà tenté le MSDF : ne
+            // pas refaire la tentative lors de son repli vers le dessin natif.
+            if (texturesMSDF.has(this.host) && this.metadata?.renduTrackingGrasInstalle !== true
+                && essayerRenduMSDF(this, texte, largeur, y, contexte)) return;
+            return dessinNatif.call(this, texte, largeur, y, contexte);
+        };
+        prototypesInstalles.add(proto);
+    }
+    texturesMSDF.add(texture);
+    texture.onDisposeObservable?.addOnce?.(() => texturesMSDF.delete(texture));
+    return true;
+}
 
 /**
  * Adaptateur Babylon GUI : ne remplace _drawText que pour l'instance activée.
@@ -15,7 +42,7 @@ export function configurerRenduEspacementGras(textBlock, ratio) {
     const valeur = Number.isFinite(Number(ratio)) ? Math.max(0, Number(ratio)) : 0;
     meta.trackingGrasRatio = valeur;
 
-    if (valeur <= 0 && !estTextePiloteMSDF(textBlock)) {
+    if (valeur <= 0 && !estTexteEligibleMSDF(textBlock)) {
         if (Object.prototype.hasOwnProperty.call(textBlock, "_drawText")
             && meta.renduTrackingGrasInstalle === true) {
             if (meta.trackingGrasAvaitMethodePropre) {

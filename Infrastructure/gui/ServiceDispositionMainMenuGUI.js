@@ -1,3 +1,4 @@
+import { mesurerDebordementMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { mesurerTexteAvecEspacement, ratioEspacementGras } from "../../Domain/interface/EspacementGrasProportionnel.js";
 
@@ -226,8 +227,10 @@ export class ServiceDispositionMainMenuGUI {
         const famille = String(t.fontFamily || "Arial");
         this.ctx.font = `${t.fontStyle || "normal"} ${t.fontWeight || "400"} ${taille}px ${famille.includes(",") || /^["']/.test(famille) ? famille : `"${famille}"`}`;
         this.ctx.textBaseline = "alphabetic";
-        const m = this.ctx.measureText(String(t.metadata?.texteOriginal ?? t.text ?? ""));
-        const hauteur = Math.max(taille * 1.15,
+        const chaine = String(t.metadata?.texteOriginal ?? t.text ?? "");
+        const m = this.ctx.measureText(chaine);
+        const msdf = pictogramme ? null : mesurerDebordementMSDF(t, chaine, this.ctx, { taille });
+        const hauteur = Math.max(taille * 1.15, (msdf?.ascent||0)+(msdf?.descent||0),
             (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0),
             (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0));
         // Réserve pour accents, contour et déplacement du centrage optique.
@@ -280,11 +283,15 @@ export class ServiceDispositionMainMenuGUI {
         const tracking = pictogramme ? 0 : (Number(t.metadata?.ratioEspacementBase) || 0) + (espacement ? ratioEspacementGras(constantesInterface.espacementSupplementaire) : 0);
         const chaine = String(t.metadata?.texteOriginal ?? t.text ?? "");
         const textes = pictogramme ? [chaine, "▶", "▼"] : [chaine];
+        const margeBase = Math.max(3, taille * .08, nombre(t.outlineWidth));
         const largeur = Math.max(...textes.map(chaine => {
             const mesure = this.ctx.measureText(chaine);
-            return Math.max(mesurerTexteAvecEspacement(this.ctx, chaine, tracking, taille), (mesure.actualBoundingBoxLeft || 0) + (mesure.actualBoundingBoxRight || 0));
+            const msdf = pictogramme ? null : mesurerDebordementMSDF(t, chaine, this.ctx, { taille, tracking });
+            const avance = mesurerTexteAvecEspacement(this.ctx, chaine, tracking, taille);
+            const marge = Math.max(margeBase,msdf?.gauche||0,msdf?.droite||0);
+            return Math.max(avance, (mesure.actualBoundingBoxLeft || 0) + (mesure.actualBoundingBoxRight || 0)) + 2*marge;
         }));
-        return Math.ceil(largeur + 2 * Math.max(3, taille * .08, nombre(t.outlineWidth)) + this.pixels(t,"paddingLeft") + this.pixels(t,"paddingRight"));
+        return Math.ceil(largeur + this.pixels(t,"paddingLeft") + this.pixels(t,"paddingRight"));
     }
     mesurerBouton({bouton,grille,texte,icone}, espacement, ref = null, facteur = 1) {
         const defs = [grille.getColumnDefinition?.(0), grille.getColumnDefinition?.(1)];
