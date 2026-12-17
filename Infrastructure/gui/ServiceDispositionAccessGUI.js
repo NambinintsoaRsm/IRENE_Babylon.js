@@ -1,6 +1,7 @@
 import { lireReferencePx, couleurCurseurFond, adaptationDispositionAccessGUI } from "../../Configuration/configurationDispositionAccessGUI.js";
 import { mesurerTexteAvecEspacement } from "../../Domain/interface/EspacementGrasProportionnel.js";
 import { decouperTexteEnLigne } from "./ServicePositionnementEnLigneGUI.js";
+import { mesurerDebordementMSDF, revisionMesuresMSDF, compterMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
 
 
 /** Calcul pur en pixels de rendu : conserver la taille demandée, agrandir le cadre. */
@@ -48,6 +49,7 @@ export class ServiceDispositionAccessGUI {
         this.panneau=agrandissement.panneau; this.interrupteur=interrupteur;
         this.ctx=document.createElement("canvas").getContext("2d");
         this.trouver=n=>this.texture.getControlByName(n);
+        this.cacheMesures=new WeakMap();
         this.ref=new Map(agrandissement.references.map(({c,props})=>[c.name,props]));
         this.grilles=new Map();
         const visite=c=>{
@@ -69,7 +71,7 @@ export class ServiceDispositionAccessGUI {
         for(const n of ["AccesTitle","AccesReintBtnTxt"]){const t=this.trouver(n);if(t)this.installerDecoupe(t);}
         this.obsAvant=(this.texture.onBeginLayoutObservable??this.texture.onBeginRenderObservable)?.add(()=>this.actualiser());
         this.obs=this.panneau.onAfterDrawObservable?.add(()=>this.actualiser());
-        document.fonts?.addEventListener?.("loadingdone",()=>{this.texture.markAsDirty?.();});
+        document.fonts?.addEventListener?.("loadingdone",()=>{this.cacheMesures=new WeakMap();this.texture.markAsDirty?.();});
         this.actualiser();
     }
     gereDimension(){return false;}
@@ -79,11 +81,16 @@ export class ServiceDispositionAccessGUI {
     colonne(g,i,v){const d=g.getColumnDefinition(i);if(d.isPixel||Math.abs(d.value-v)>1e-5)g.setColumnDefinition(i,v,false);}
     actualiser(){
         if(!this.ctx||this.panneau.isVisible===false||this.sections.some(x=>!x))return;
-        const c=this.trouver, r=Number(this.texture.idealRatio)||1, cfg=adaptationDispositionAccessGUI;
+        compterMSDF(this.texture,'dispositions');
+        // Résoudre les contrôles une seule fois par passe, sans conserver de références obsolètes.
+        const controles=new Map();
+        const c=n=>{if(!controles.has(n))controles.set(n,this.trouver(n));return controles.get(n);};
+        const r=Number(this.texture.idealRatio)||1, cfg=adaptationDispositionAccessGUI;
         const panel=this.panneau._currentMeasure, parent=this.panneau.parent?._measureForChildren??this.panneau.parent?._currentMeasure;
         const disponible=parent?.width||this.texture.getSize?.().width;
         if(!(panel?.height>0&&disponible>0))return;
-        const m=t=>this.mesurer(t)??{largeur:0,hauteur:0,taille:0,lignes:()=>[""]};
+        const mesures=new Map();
+        const m=t=>{if(!mesures.has(t))mesures.set(t,this.mesurer(t)??{largeur:0,hauteur:0,taille:0,lignes:()=>[""]});return mesures.get(t);};
         const mt=n=>m(c(n));
         const px=(n,p,d=0)=>this.base(n,p,d);
         const gap=cfg.ecartMinimalPx*r;
@@ -141,9 +148,12 @@ export class ServiceDispositionAccessGUI {
         const labelCou=gridCou?.children?.find(x=>x.text!==undefined);
         const colors=["BlancBtn","GrisBtn","GrisFoncBtn","NoirBtn"].reduce((a,n)=>a+px(n,"width")+gap/2,0);
         const sliderMin=cfg.largeurMinSliderPx*r;
+        // Le retrait des libellés est défini dans le GUI et réservé dans leur colonne.
+        const largeurLibelle=t=>m(t).largeur+(lireReferencePx(t,"paddingLeft",0)+lireReferencePx(t,"paddingRight",0))*r;
+        const largeurLibelleNom=n=>largeurLibelle(c(n));
         const topW=Math.max(mt("AcScrToGrTopTxtTop").largeur,Math.max(mt("AcScrToGrTopTxtMid").largeur+gap,mt("AcScrToGrTopTxtTop").largeur)+cmdW,mt("AcPoliCaraTxt").largeur,polW,switchW);
-        const couW=Math.max(mt("AcScrCoGrTitle").largeur,m(labelCou).largeur+gap+colors,mt("CoulFonTxt").largeur+gap+sliderMin);
-        const bordW=Math.max(mt("MenuTailleBordTxt").largeur,Math.max(mt("BdTaiMenuTxt").largeur,mt("BdTaiBoutonTxt").largeur)+gap+sliderMin);
+        const couW=Math.max(mt("AcScrCoGrTitle").largeur,largeurLibelle(labelCou)+gap+colors,largeurLibelleNom("CoulFonTxt")+gap+sliderMin);
+        const bordW=Math.max(mt("MenuTailleBordTxt").largeur,Math.max(largeurLibelleNom("BdTaiMenuTxt"),largeurLibelleNom("BdTaiBoutonTxt"))+gap+sliderMin);
         const botW=Math.max(mt("AcScrBoGrTitle").largeur,mt("PositionMenuTxt").largeur+gap+navW,switchW);
         const title=mt("AccesTitle"), croix=px("AccesFermBtn","width"), titleLeft=px("AccesTitle","left");
         const ref=this.a.largeur, proportionnelle=ref.endsWith("%")?parseFloat(ref)*disponible/100:parseFloat(ref)*r;
@@ -170,9 +180,9 @@ export class ServiceDispositionAccessGUI {
         const utiles=this.sections.map(g=>Math.max(1,corps-sectionPad(g).x));
         const repartir=(g,w,gauche,droite)=>{if(!g||!(w>0))return;const ref=this.grilles.get(g)?.colonnes[0]?.v??.5; const v=Math.max(gauche/w,Math.min(ref,1-droite/w));this.colonne(g,0,Math.min(.999,Math.max(.001,v)));this.colonne(g,1,1-Math.min(.999,Math.max(.001,v)));};
         repartir(c("AcScrToGrTopGrid"),utiles[0],Math.max(mt("AcScrToGrTopTxtMid").largeur+gap,mt("AcScrToGrTopTxtTop").largeur),cmdW);
-        repartir(gridCou,utiles[1],m(labelCou).largeur+gap,colors);
-        repartir(c("CoulFonGrid"),utiles[1],mt("CoulFonTxt").largeur+gap,sliderMin);
-        repartir(c("MenuBordGrid"),utiles[2],Math.max(mt("BdTaiMenuTxt").largeur,mt("BdTaiBoutonTxt").largeur)+gap,sliderMin);
+        repartir(gridCou,utiles[1],largeurLibelle(labelCou)+gap,colors);
+        repartir(c("CoulFonGrid"),utiles[1],largeurLibelleNom("CoulFonTxt")+gap,sliderMin);
+        repartir(c("MenuBordGrid"),utiles[2],Math.max(largeurLibelleNom("BdTaiMenuTxt"),largeurLibelleNom("BdTaiBoutonTxt"))+gap,sliderMin);
         repartir(c("MenuGridPosi"),utiles[3],mt("PositionMenuTxt").largeur+gap,navW);
         const grilleBoutonsNav=c("MenuGridPosiBtn");
         if(grilleBoutonsNav){this.colonne(grilleBoutonsNav,0,.5);this.colonne(grilleBoutonsNav,1,.5);}
@@ -242,16 +252,28 @@ export class ServiceDispositionAccessGUI {
         const taille = Number(t.fontSizeInPixels);
         if (!(taille > 0)) return null;
         const famille = String(t.fontFamily || "Arial");
-        this.ctx.font = `${t.fontStyle || "normal"} ${t.fontWeight || "400"} ${taille}px ${famille.includes(",") || /^[\"']/.test(famille) ? famille : `"${famille}"`}`;
+        const police = `${t.fontStyle || "normal"} ${t.fontWeight || "400"} ${taille}px ${famille.includes(",") || /^[\"']/.test(famille) ? famille : `"${famille}"`}`;
+        this.ctx.font = police;
         this.ctx.textBaseline = "alphabetic";
         this.ctx.textAlign = "left";
         const tracking = Number(t.metadata?.trackingGrasRatio) || 0;
+        const cle=JSON.stringify([texte,police,tracking,t.outlineWidth,t._fontOffset?.height,t.metadata?.grasContourActif,
+            t.underline,t.lineThrough,revisionMesuresMSDF(this.texture)]);
+        const precedent=this.cacheMesures.get(t);
+        if(precedent?.cle===cle){compterMSDF(this.texture,'mesuresReutilisees');return precedent.resultat;}
+        compterMSDF(this.texture,'mesuresCalculees');
         const mesurer = s => mesurerTexteAvecEspacement(this.ctx, s, tracking, taille);
         const m = this.ctx.measureText(texte);
-        const marge = Math.ceil(Math.max(3, taille * .08, Number(t.outlineWidth) || 0) + Math.max(0, m.actualBoundingBoxLeft || 0, (m.actualBoundingBoxRight || 0) - mesurer(texte)));
-        const hauteur = Math.ceil(Math.max(taille * 1.15, Number(t._fontOffset?.height) || 0, (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0), (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0)) + marge * 2);
-        return { largeur: Math.ceil(mesurer(texte) + marge * 2), hauteur, marge, taille,
-            lignes: largeur => { this.mesurer(t, texte); return decouperTexteEnLigne(texte, Math.max(1, largeur - marge * 2), mesurer); } };
+        // Avances Canvas identiques au dessin MSDF ; la marge couvre également les quads
+        // de l’atlas (bornes conservatrices), sans changer la politique de taille du GUI.
+        const msdf = mesurerDebordementMSDF(t, texte, this.ctx);
+        const largeurTexte=mesurer(texte);
+        const margeCanvas = Math.max(3, taille * .08, Number(t.outlineWidth) || 0) + Math.max(0, m.actualBoundingBoxLeft || 0, (m.actualBoundingBoxRight || 0) - largeurTexte);
+        const marge = Math.ceil(Math.max(margeCanvas, msdf?.gauche || 0, msdf?.droite || 0));
+        const hauteur = Math.ceil(Math.max(taille * 1.15, Number(t._fontOffset?.height) || 0, (m.fontBoundingBoxAscent || 0) + (m.fontBoundingBoxDescent || 0), (m.actualBoundingBoxAscent || 0) + (m.actualBoundingBoxDescent || 0), (msdf?.ascent || 0) + (msdf?.descent || 0)) + marge * 2);
+        const resultat={ largeur: Math.ceil(largeurTexte + marge * 2), hauteur, marge, taille,
+            lignes: largeur => { this.ctx.font=police;this.ctx.textBaseline="alphabetic";this.ctx.textAlign="left";return decouperTexteEnLigne(texte, Math.max(1, largeur - marge * 2), mesurer); } };
+        this.cacheMesures.set(t,{cle,resultat});return resultat;
     }
     installerDecoupe(t) {
         if (typeof t._breakLines !== "function") return;

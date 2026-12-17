@@ -95,7 +95,7 @@ export class ServicePositionnementEnLigneGUI {
                 const ratio = Number(this.texte.metadata?.trackingGrasRatio) || 0;
                 const mesurer = s => mesurerTexteAvecEspacement(contexte, s, ratio, taille);
                 const lignes = this.disposition.enLigne ? [String(this.texte.text)] :
-                    decouperTexteEnLigne(this.texte.text, Math.max(1, largeur - this.reserve), mesurer);
+                    decouperTexteEnLigne(this.texte.text, Math.max(1, this.disposition.largeurLibelle - 2 * this.reserve), mesurer);
                 return lignes.map(text => ({ text, width: mesurer(text) }));
             };
         }
@@ -176,12 +176,16 @@ export class ServicePositionnementEnLigneGUI {
         const h = Math.max(1, d.hauteur);
         this.definirPx(this.conteneur, "width", largeur);
         this.definirPx(this.conteneur, "height", h);
-        this.definirPx(t, "width", Math.max(1, d.largeurLibelle - this.reserve));
+        // La réserve de mesure reste disponible, mais ne constitue pas un retrait visuel.
+        // Seul le débordement réel de l'encre (et du contour) exige une marge à gauche.
+        const retraitEncre = Math.min(this.reserve, Math.ceil(Math.max(0,
+            (mesure.actualBoundingBoxLeft ?? 0) + Math.max(0, Number(t.outlineWidth) || 0))));
+        this.definirPx(t, "width", Math.max(1, d.largeurLibelle - retraitEncre));
         this.definirPx(t, "height", d.hauteurTexte - this.reserve);
         const largeurGroupe = d.enLigne ? d.gaucheBouton + d.largeurBouton : Math.max(d.largeurLibelle,d.gaucheBouton + d.largeurBouton);
         const reste = Math.max(0,largeur-largeurGroupe);
         const x = this.alignementReference === 1 ? reste : this.alignementReference === 2 ? reste/2 : 0;
-        this.definirPx(t, "left", x+this.reserve);
+        this.definirPx(t, "left", x+retraitEncre);
         this.definirPx(t, "top", d.hautTexte);
         const wrapping = d.enLigne ? BABYLON.GUI.TextWrapping.Clip : BABYLON.GUI.TextWrapping.WordWrap;
         if (t.textWrapping !== wrapping) t.textWrapping = wrapping;

@@ -1,5 +1,6 @@
 import { tailleTexteAgrandie } from "../../Domain/interface/PourcentageTexte.js";
 import { ServiceDispositionAccessGUI } from "./ServiceDispositionAccessGUI.js";
+import { commencerAnimationMSDF, terminerAnimationMSDF, noterImageAnimationMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
 
 /** Les getters Babylon peuvent inclure idealRatio. Lire les unités de référence. */
 function lireDimension(c, p) {
@@ -99,12 +100,15 @@ export class ServiceAgrandissementAccessGUI {
         this.animation = null;
         const depart = this.facteur;
         if (!animer || globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches || !this.configuration.dureeMs || depart === facteur || typeof requestAnimationFrame !== "function") {
-            this.appliquer(facteur); terminer(); return;
+            terminerAnimationMSDF(this.texture);this.appliquer(facteur); terminer(); return;
         }
+        commencerAnimationMSDF(this.texture);
         let debut;
         const etape = instant => {
             debut ??= instant;
+            noterImageAnimationMSDF(this.texture,instant);
             const t = Math.min(1, (instant-debut)/this.configuration.dureeMs);
+            if(t===1)terminerAnimationMSDF(this.texture);
             this.appliquer(t === 1 ? facteur : depart+(facteur-depart)*(1-(1-t)**3));
             if (t < 1) this.animation = requestAnimationFrame(etape);
             else { this.animation = null; terminer(); }

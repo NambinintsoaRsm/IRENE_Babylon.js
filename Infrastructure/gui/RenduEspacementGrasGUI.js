@@ -2,6 +2,7 @@ import {
     graphemesTexte,
     mesurerTexteAvecEspacement
 } from "../../Domain/interface/EspacementGrasProportionnel.js";
+import { estTextePiloteMSDF, essayerRenduMSDF } from "./msdf/ServiceRenduMSDFGUI.js";
 
 /**
  * Adaptateur Babylon GUI : ne remplace _drawText que pour l'instance activée.
@@ -14,7 +15,7 @@ export function configurerRenduEspacementGras(textBlock, ratio) {
     const valeur = Number.isFinite(Number(ratio)) ? Math.max(0, Number(ratio)) : 0;
     meta.trackingGrasRatio = valeur;
 
-    if (valeur <= 0) {
+    if (valeur <= 0 && !estTextePiloteMSDF(textBlock)) {
         if (Object.prototype.hasOwnProperty.call(textBlock, "_drawText")
             && meta.renduTrackingGrasInstalle === true) {
             if (meta.trackingGrasAvaitMethodePropre) {
@@ -40,8 +41,13 @@ export function configurerRenduEspacementGras(textBlock, ratio) {
         meta.trackingGrasMethodePrecedente = textBlock._drawText;
     }
 
+    const dessinOriginal = textBlock._drawText;
     textBlock._drawText = function (texte, largeurOriginale, y, contexte) {
+        if (essayerRenduMSDF(this, texte, largeurOriginale, y, contexte)) return;
         const ratioActif = Number(this.metadata?.trackingGrasRatio) || 0;
+        if (ratioActif <= 0 && typeof dessinOriginal === "function") {
+            return dessinOriginal.call(this, texte, largeurOriginale, y, contexte);
+        }
         const taille = Number(this.fontSizeInPixels) || parseFloat(this.fontSize) || 24;
         const glyphes = graphemesTexte(texte);
         if (!glyphes.length) return;
