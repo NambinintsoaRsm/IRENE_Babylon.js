@@ -83,7 +83,7 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
         const hauteur = Math.max(1, Number(engine?.getRenderHeight?.()) || 9);
         const ratioAspectConfigure = Number(cadrage.ratioAspectAnalyse);
         const ratioAspect = Number.isFinite(ratioAspectConfigure)
-            && ratioAspectConfigure > 0
+        && ratioAspectConfigure > 0
             ? ratioAspectConfigure
             : largeur / hauteur;
 
@@ -153,13 +153,16 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
         });
     }
 
-    async calculerScoreDepuisPixels(pixels, width, height, configurationAnalyse = {}) {
+    async calculerScoreDepuisPixels(pixels, width, height, configurationAnalyse = {}, mesures = null) {
+        const tAchanta = mesures?.debuter();
         const carte = this.calculerCarteSaillanceAchanta(pixels, width, height, configurationAnalyse);
+        mesures?.finir("achanta", tAchanta);
 
         if (!carte || !carte.valeurs?.length) {
             return this.creerScoreImageVide();
         }
 
+        const tSeuil = mesures?.debuter();
         const statistiques = this.calculerStatistiques(carte.valeurs);
         const facteurEcartType = Number(configurationAnalyse.seuillage?.facteurEcartType ?? 1);
         const seuil = statistiques.moyenne + facteurEcartType * statistiques.ecartType;
@@ -169,6 +172,7 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
             configurationAnalyse
         });
 
+        mesures?.finir("seuillage", tSeuil);
         if (pixelsSaillants.length === 0) {
             return {
                 ...this.creerScoreImageVide(),
@@ -181,15 +185,21 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
             };
         }
 
+        const tPause = mesures?.debuter();
         await this.cederAuNavigateur();
+        mesures?.finir("pauseAvantGmm", tPause);
 
+        const tGmm = mesures?.debuter();
         const resultatGmm = await this.construireGmmDepuisPixelsSaillants({
             pixelsSaillants,
             largeur: carte.largeur,
             hauteur: carte.hauteur,
-            configurationAnalyse
+            configurationAnalyse,
+            mesures
         });
+        mesures?.finir("gmmTotal", tGmm);
 
+        const tScore = mesures?.debuter();
         const entropieGmm = this.calculerEntropieDepuisCarte(resultatGmm.gmm);
         const entropieMax = Math.log2(Math.max(2, carte.largeur * carte.hauteur));
         const entropieGmmNormalisee = this.limiterEntre0Et1(entropieGmm / entropieMax);
@@ -206,6 +216,7 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
         const utiliserScoreNormalise = configurationAnalyse.score?.utiliserScoreNormalisePourComparaison !== false;
         const scoreGlobal = utiliserScoreNormalise ? scoreFinalNormalise : scoreFinalBrut;
 
+        mesures?.finir("scoreFinal", tScore);
         return {
             scoreGlobal,
             scoreFinalBrut,
@@ -440,7 +451,7 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
             .slice(0, maxPixels);
     }
 
-    async construireGmmDepuisPixelsSaillants({ pixelsSaillants, largeur, hauteur, configurationAnalyse }) {
+    async construireGmmDepuisPixelsSaillants({ pixelsSaillants, largeur, hauteur, configurationAnalyse, mesures = null }) {
         const gmm = new Float64Array(largeur * hauteur);
         const gmmConfig = configurationAnalyse.gmm ?? {};
         const lambda = this.calculerLambdaGmm({
@@ -451,12 +462,22 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
         const sigmaMin = Math.max(0.0001, Number(gmmConfig.sigmaMin ?? 1));
         const rayonInfluenceSigma = Math.max(1, Number(gmmConfig.rayonInfluenceSigma ?? 3));
 
+        // Les centres et coordonnées de la carte sont entiers : plusieurs cellules
+        // partagent donc exactement la même distance carrée à un centre gaussien.
+        // Un cache local par distance évite de répéter Math.exp sans factorisation
+        // flottante ni changement de l'ordre des additions dans la carte GMM.
+        const distanceMax = (largeur - 1) ** 2 + (hauteur - 1) ** 2;
+        const contributions = new Float64Array(distanceMax + 1);
+        const generations = new Uint32Array(distanceMax + 1);
+
         for (let indexPixel = 0; indexPixel < pixelsSaillants.length; indexPixel++) {
             // Le GMM est la partie CPU la plus coûteuse. Le découper en petits
             // lots préserve exactement le même calcul mais évite un long blocage
             // continu du thread UI.
             if (indexPixel > 0 && indexPixel % 32 === 0) {
+                const tPause = mesures?.debuter();
                 await this.cederAuNavigateur();
+                mesures?.finir("pausesGmm", tPause);
             }
 
             const pixelSaillant = pixelsSaillants[indexPixel];
@@ -470,13 +491,23 @@ export class ServiceSaillanceVueBabylon extends ServiceEntropieVueBabylon {
             const yMin = utiliseImageComplete ? 0 : Math.max(0, pixelSaillant.y - rayon);
             const yMax = utiliseImageComplete ? hauteur - 1 : Math.min(hauteur - 1, pixelSaillant.y + rayon);
 
+            // Le marqueur invalide logiquement le cache à chaque nouveau centre,
+            // car le poids et sigma peuvent changer. Pas de remise à zéro du tableau.
+            const generation = indexPixel + 1;
+            const poids = pixelSaillant.poids;
             for (let y = yMin; y <= yMax; y++) {
                 const dy = y - pixelSaillant.y;
+                const dyCarre = dy * dy;
+                const debutLigne = y * largeur;
 
                 for (let x = xMin; x <= xMax; x++) {
                     const dx = x - pixelSaillant.x;
-                    const distanceCarree = dx * dx + dy * dy;
-                    gmm[y * largeur + x] += pixelSaillant.poids * Math.exp(-distanceCarree / deuxSigmaCarre);
+                    const distanceCarree = dx * dx + dyCarre;
+                    if (generations[distanceCarree] !== generation) {
+                        contributions[distanceCarree] = poids * Math.exp(-distanceCarree / deuxSigmaCarre);
+                        generations[distanceCarree] = generation;
+                    }
+                    gmm[debutLigne + x] += contributions[distanceCarree];
                 }
             }
         }

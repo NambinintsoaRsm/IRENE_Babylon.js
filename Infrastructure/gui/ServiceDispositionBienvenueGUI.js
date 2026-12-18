@@ -1,12 +1,21 @@
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
 import { mesurerTexteAvecEspacement, ratioEspacementGras } from "../../Domain/interface/EspacementGrasProportionnel.js";
 import { disposerLignesAvecIcone, reservationIconeEnLigne } from "./ServiceTexteAvecIconeGUI.js";
+import { decouperTexteEnLigne } from "./ServicePositionnementEnLigneGUI.js";
 
 const fraction = v => parseFloat(v) / 100;
 const borne = (v, min, max) => Math.min(max, Math.max(min, v));
 const px = v => `${v}px`;
 const pct = v => `${v * 100}%`;
 const melanger = (a,b,t) => a+(b-a)*t;
+
+/** Réserve de chaque côté une demi-hauteur de police pour les débords de
+ * glyphes et les arrondis du rendu. La même découpe sert au layout et au dessin. */
+export function disposerLignesImportation({texte, largeur, taille, mesurer}) {
+    const marge = Math.max(2, taille * .5);
+    const utile = Math.max(1, largeur - 2 * marge);
+    return decouperTexteEnLigne(texte, utile, mesurer).map(text => ({text, width: mesurer(text)}));
+}
 
 // Distribuer le surplus sans jamais réduire les hauteurs nécessaires.
 export function repartirLignes(minima, hauteur, references) {
@@ -54,6 +63,10 @@ class DispositionPanneauAccueilGUI {
             this.diagnostic={erreur:"Cellules de bienvenue inattendues",cellules:this.cellules};
             this.base=null;return;
         }
+        // ImpoRect nécessite un retour à la ligne fiable même à 100 % :
+        // ne pas dépendre du déclenchement de la disposition agrandie.
+        this.decoupesImportation = new Map();
+        if (!this.avecIcone) this.installerDecoupesImportation();
         this.surResize=()=>{clearTimeout(this.timer);this.timer=setTimeout(()=>this.actualiser(this.parametres,{animer:false}),80);};
         this.surPolices=()=>this.actualiser(this.parametres);
         globalThis.window?.addEventListener("resize",this.surResize);
@@ -65,7 +78,29 @@ class DispositionPanneauAccueilGUI {
         document.fonts?.removeEventListener?.("loadingdone",this.surPolices);
         clearTimeout(this.timer);
         this.restaurerDecoupeTitre();
+        for (const [t, {originale, propre}] of this.decoupesImportation ?? []) {
+            if (propre) t._breakLines = originale;
+            else delete t._breakLines;
+        }
+        this.decoupesImportation?.clear();
         if(this.frame!=null) cancelAnimationFrame(this.frame);
+    }
+    installerDecoupesImportation() {
+        for (const t of [this.titre, this.message]) {
+            if (this.decoupesImportation.has(t) || typeof t._breakLines !== "function") continue;
+            const originale = t._breakLines;
+            const propre = Object.prototype.hasOwnProperty.call(t, "_breakLines");
+            this.decoupesImportation.set(t, {originale, propre});
+            t._breakLines = function(largeur, hauteur, ctx) {
+                if (!(largeur > 0) || !ctx?.measureText) return originale.call(this, largeur, hauteur, ctx);
+                const taille = Number(this.fontSizeInPixels) || parseFloat(this.fontSize) || 18;
+                const tracking = Number(this.metadata?.trackingGrasRatio) || 0;
+                const mesurer = s => mesurerTexteAvecEspacement(ctx, s, tracking, taille);
+                return disposerLignesImportation({texte: this.metadata?.texteOriginal ?? this.text, largeur, taille, mesurer});
+            };
+            t.textWrapping = BABYLON.GUI.TextWrapping.WordWrap;
+            t._markAsDirty?.();
+        }
     }
     installerDecoupeTitre(){
         if(this.decoupeInstallee)return;
@@ -96,10 +131,13 @@ class DispositionPanneauAccueilGUI {
         const regle=avecIcone?(meta.iconeEnLigne??{mot:"avec",tailleRatio:1.05,espacementRatio:.25}):null;
         const marge=Math.max(8,taille*.13,Number(t.outlineWidth)||0);
         const disponible=Math.max(1,largeur-2*Math.max(2,Number(t.outlineWidth)||0));
-        const lignes=disposerLignesAvecIcone({texte,largeur:disponible,mesurer,reservation:reservationIconeEnLigne(regle,taille),regle});
+        const lignes=this.avecIcone
+            ? disposerLignesAvecIcone({texte,largeur:disponible,mesurer,reservation:reservationIconeEnLigne(regle,taille),regle})
+            : disposerLignesImportation({texte,largeur:disponible,taille,mesurer});
         const m=this.ctx.measureText(texte);
         const pas=Math.max(taille*1.35,(m.fontBoundingBoxAscent||0)+(m.fontBoundingBoxDescent||0),(m.actualBoundingBoxAscent||0)+(m.actualBoundingBoxDescent||0));
-        const hauteur=Math.max(1,lignes.length)*pas+2*marge+(regle?taille*.50:0);
+        const espacement = this.avecIcone ? 0 : Math.max(0, parseFloat(t.lineSpacing) || 0) * (Number(this.texture.idealRatio) || 1);
+        const hauteur=Math.max(1,lignes.length)*pas+Math.max(0,lignes.length-1)*espacement+2*marge+(regle?taille*.50:0);
         return {hauteur,lignes:lignes.length,largeurInsuffisante:lignes.some(l=>l.width>disponible)};
     }
     actualiser(parametres,{animer=true}={}){
@@ -109,7 +147,7 @@ class DispositionPanneauAccueilGUI {
         if(!(W>0&&H>0))return;
         const ratio=Number(this.texture.idealRatio)||1;
         const facteur=Math.max(1,(Number(parametres.pourcentageTexte)||100)/100);
-        const defaut=facteur===1&&(parametres.police??constantesInterface.policeDefaut)===constantesInterface.policeDefaut&&parametres.espacementTexte!==true&&parametres.gras!==true&&(parametres.taillePolice??constantesInterface.taillePoliceDefaut)===constantesInterface.taillePoliceDefaut&&this.etat.accessibilite?.actif!==true;
+        let defaut=facteur===1&&(parametres.police??constantesInterface.policeDefaut)===constantesInterface.policeDefaut&&parametres.espacementTexte!==true&&parametres.gras!==true&&(parametres.taillePolice??constantesInterface.taillePoliceDefaut)===constantesInterface.taillePoliceDefaut&&this.etat.accessibilite?.actif!==true;
         const w0=fraction(this.base.largeur),h0=fraction(this.base.hauteur);
         const bord=2*(Number(this.panneau.thickness)||0);
         const cote=this.base.cote*facteur;
@@ -133,6 +171,14 @@ class DispositionPanneauAccueilGUI {
             return {titre,message,texteW,minima,requise:minima.reduce((a,b)=>a+b,0)+bord,espace};
         };
         let w=w0,m=evaluer(w);
+        // Le réglage typographique par défaut ne signifie pas que la fenêtre
+        // est assez grande. Le panneau Import doit aussi s'adapter à 100 %.
+        if (!this.avecIcone && defaut) {
+            const interieurH = Math.max(1, h0 * H - bord);
+            defaut = !m.titre.largeurInsuffisante && !m.message.largeurInsuffisante
+                && m.titre.hauteur <= interieurH * this.base.lignes[1] * titreH0
+                && m.minima.every((v,i) => v <= interieurH * this.base.lignes[i]);
+        }
         if(!defaut){while(w<maxW-.0001&&(m.requise>maxH*H||m.titre.largeurInsuffisante||m.message.largeurInsuffisante)){w=Math.min(maxW,w+.02);m=evaluer(w);}}
         const h=defaut?h0:borne(m.requise/H,h0,maxH);
         const interieurH=Math.max(1,h*H-bord);
@@ -161,7 +207,7 @@ class DispositionPanneauAccueilGUI {
             for(const t of [this.titre,this.message]){
                 t.metadata??={};t.metadata.nePasAutoFit=true;delete t.metadata.signatureAutoFit;
             }
-            this.installerDecoupeTitre();
+            if(this.avecIcone) this.installerDecoupeTitre();
             this.titre.textWrapping=BABYLON.GUI.TextWrapping.WordWrap;
             this.titre.verticalAlignment=this.base.titre.verticalAlignment;
             this.message.paddingTop=this.base.message.paddingTop;

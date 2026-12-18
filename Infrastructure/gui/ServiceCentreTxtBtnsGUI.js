@@ -1,4 +1,5 @@
 import { constantesInterface } from "../../Configuration/constantesInterface.js";
+import { configurationIconesGUI } from "../../Configuration/configurationIconesGUI.js";
 
 /**
  * Centre optiquement les glyphes visibles à l'intérieur des boutons Babylon GUI.
@@ -114,6 +115,12 @@ export class ServiceCentreTxtBtnsGUI {
 
     estLibelleBouton(texte, exclus) {
         if (exclus.has(texte.name) || this.nomsFleches.has(texte.name)) return false;
+        // Le service d’icônes possède seul les offsets des flèches tournées.
+        // L’exclusion par configuration vaut dès le premier layout, même avant
+        // l’initialisation des métadonnées par le service d’icônes.
+        const normalisation = configurationIconesGUI.fleches.normalisationVisuelle;
+        if (normalisation?.actif && normalisation.nomsControles?.includes(texte.name)) return false;
+        if (texte.metadata?.nePasCentrageOptiqueFleche === true) return false;
         if (texte.metadata?.nePasCentrerOptiquement === true) return false;
         if (!String(texte.text ?? "").trim() || /[\r\n]/.test(texte.text)) return false;
         if (texte.textWrapping && String(texte.text).includes("\n")) return false;
@@ -172,8 +179,8 @@ export class ServiceCentreTxtBtnsGUI {
         // Les pictogrammes et les symboles gardent la mesure historique.
         // Un texte sur plusieurs lignes ne reçoit pas la nouvelle règle.
         const premiereLettre = this.mode === 3
-            && !this.nomsIconesFermeture.has(texte.name)
-            && (texte.lines?.length ?? texte._lines?.length ?? 1) <= 1
+        && !this.nomsIconesFermeture.has(texte.name)
+        && (texte.lines?.length ?? texte._lines?.length ?? 1) <= 1
             ? this.lirePremiereLettre(libelle) : null;
         const mesure = this.contexte.measureText(premiereLettre ?? libelle);
         const asc = mesure.actualBoundingBoxAscent;

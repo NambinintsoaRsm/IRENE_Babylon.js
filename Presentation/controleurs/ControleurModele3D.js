@@ -29,7 +29,8 @@ export class ControleurModele3D {
         serviceMateriauxBabylon,
         serviceCameraBabylon = null,
         serviceSaillanceVueBabylon = null,
-        constantesCamera = null
+        constantesCamera = null,
+        servicePerformancesModeles = null
     }) {
         this.etatApplication = etatApplication;
         this.listerModelesUC = listerModelesUC;
@@ -47,6 +48,7 @@ export class ControleurModele3D {
         this.serviceSaillanceVueBabylon = serviceSaillanceVueBabylon;
 
         this.constantesCamera = constantesCamera;
+        this.servicePerformancesModeles = servicePerformancesModeles;
         this.indicateurChargement = null;
         this.indicateurChargementCarte = null;
         this.indicateurChargementTexte = null;
@@ -253,23 +255,35 @@ export class ControleurModele3D {
         }
 
         const jeton = ++this.jetonChangementModele;
+        const mesures = this.servicePerformancesModeles?.demarrer(idModele, jeton);
+        let statutMesure = "abandonne";
+        let tMesure;
 
         this.afficherChargement("Chargement du modèle...");
         // Laisse le navigateur peindre le message et traiter les clics GUI avant
         // de commencer le travail de chargement/parsing du modèle.
+        tMesure = mesures?.debuter();
         await this.cederAuNavigateur();
+        mesures?.finir("pausesChargement", tMesure);
 
         try {
             const { modeleSelectionne } = this.changerModeleActifUC.executer(idModele);
 
+            mesures?.definirChemin(modeleSelectionne.chemin);
+            tMesure = mesures?.debuter();
             this.serviceSceneBabylon.supprimerModeleActuel(this.etatApplication.modele3d);
             this.chargerModeleUC.executer(modeleSelectionne);
+            mesures?.finir("nettoyageEtPreparation", tMesure);
+            tMesure = mesures?.debuter();
             await this.cederAuNavigateur();
+            mesures?.finir("pausesChargement", tMesure);
 
+            tMesure = mesures?.debuter();
             const resultatChargement = await this.chargeurModeleBabylon.charger(
                 this.etatApplication.scenes.scene3D,
                 modeleSelectionne
             );
+            mesures?.finir("importBabylon", tMesure);
 
             if (!this.estChargementModeleCourant(jeton, idModele)) {
                 this.detruireResultatChargementAbandonne(resultatChargement);
@@ -279,7 +293,9 @@ export class ControleurModele3D {
             // ImportMeshAsync peut terminer par une phase de parsing importante.
             // On rend immédiatement la main au navigateur avant les traitements
             // orientation / normalisation / saillance.
+            tMesure = mesures?.debuter();
             await this.cederAuNavigateur();
+            mesures?.finir("pausesChargement", tMesure);
 
             this.etatApplication.modele3d.terminerChargement({
                 modele: modeleSelectionne,
@@ -294,24 +310,39 @@ export class ControleurModele3D {
             // La caméra d'analyse hors écran continue, elle, à voir ces meshes.
             this.masquerModelePourCameraVisible(meshes);
 
+            mesures?.noter("nombreMeshes", meshes.length);
+            tMesure = mesures?.debuter();
             this.serviceMateriauxBabylon.corrigerMateriaux(meshes);
+            mesures?.finir("materiaux", tMesure);
 
             if (this.serviceOrientationModeleBabylon) {
+                tMesure = mesures?.debuter();
                 this.serviceOrientationModeleBabylon.corrigerOrientation(meshes);
+                mesures?.finir("orientation", tMesure);
             }
 
+            tMesure = mesures?.debuter();
             this.serviceNormalisationModeleBabylon.normaliser(
                 meshes,
                 this.constantesCamera?.tailleModeleNormalise ?? 2
             );
+            mesures?.finir("normalisation", tMesure);
 
+            tMesure = mesures?.debuter();
             this.appliquerVueInitialeModele(meshes);
+            mesures?.finir("cadrage", tMesure);
             this.enregistrerDiagnosticVue("apres-cadrage", this.etatApplication.camera?.cameraBabylon,
                 null, {}, true);
+            tMesure = mesures?.debuter();
             this.appliquerTextureSauvegardeeSurModele(meshes);
+            mesures?.finir("applicationTexture", tMesure);
 
+            tMesure = mesures?.debuter();
             await this.cederAuNavigateur();
-            await this.attendreModelePretPourSaillance(meshes, { jeton, idModele });
+            mesures?.finir("pausesChargement", tMesure);
+            tMesure = mesures?.debuter();
+            await this.attendreModelePretPourSaillance(meshes, { jeton, idModele, mesures });
+            mesures?.finir("attenteSceneTotal", tMesure);
 
             if (!this.estChargementModeleCourant(jeton, idModele)) {
                 return this.etatApplication.modele3d;
@@ -321,11 +352,19 @@ export class ControleurModele3D {
             // Le calcul se fait avec une caméra d'analyse hors écran : l'utilisateur
             // ne voit pas le parcours, seulement le label de chargement.
             this.afficherChargement("Recherche de la meilleure vue...");
+            tMesure = mesures?.debuter();
             await this.cederAuNavigateur();
-            await this.appliquerVueSaillanceInitiale(meshes, { jeton, idModele });
+            mesures?.finir("pausesChargement", tMesure);
+            tMesure = mesures?.debuter();
+            const vueMesuree = await this.appliquerVueSaillanceInitiale(meshes, { jeton, idModele, mesures });
+            mesures?.finir("saillanceTotal", tMesure);
+            mesures?.noter("saillance", vueMesuree?.depuisMemoire ? "memoire" : vueMesuree ? "calculee" : "indisponible");
+            if (vueMesuree) mesures?.noter("score", vueMesuree.scoreGlobal ?? null);
+            statutMesure = this.estChargementModeleCourant(jeton, idModele) ? "termine" : "abandonne";
 
             return this.etatApplication.modele3d;
         } catch (erreur) {
+            statutMesure = "erreur";
             if (this.estChargementModeleCourant(jeton, idModele)) {
                 this.etatApplication.modele3d.signalerErreurChargement(erreur);
                 throw erreur;
@@ -352,6 +391,7 @@ export class ControleurModele3D {
                     });
                 }
             }
+            mesures?.terminer(statutMesure);
         }
     }
 
@@ -483,13 +523,14 @@ export class ControleurModele3D {
         });
     }
 
-    async attendreModelePretPourSaillance(meshes, { jeton, idModele }) {
+    async attendreModelePretPourSaillance(meshes, { jeton, idModele, mesures = null }) {
         const scene = this.etatApplication.scenes?.scene3D;
 
         if (!scene || !this.estChargementModeleCourant(jeton, idModele)) {
             return;
         }
 
+        const debutAttente = mesures?.debuter();
         try {
             if (typeof scene.whenReadyAsync === "function") {
                 await scene.whenReadyAsync();
@@ -498,19 +539,25 @@ export class ControleurModele3D {
             }
         } catch (erreur) {
             console.warn("[Saillance] Attente scene prête ignorée.", erreur);
+        } finally {
+            mesures?.finir("scenePrete", debutAttente);
         }
 
         if (!this.estChargementModeleCourant(jeton, idModele)) {
             return;
         }
 
+        const debutMatrices = mesures?.debuter();
         this.mettreAJourMatricesMeshes(meshes);
+        mesures?.finir("matricesMeshes", debutMatrices);
 
         // On attend plusieurs frames après normalisation/orientation/textures.
         // Cela évite de calculer la saillance sur une vue encore incomplète,
         // surtout quand l'utilisateur enchaîne plusieurs modèles.
         for (let i = 0; i < 5; i++) {
+            const debutFrame = mesures?.debuter();
             await this.attendreFrameScene(scene);
+            mesures?.finir("attenteFrames", debutFrame);
 
             if (!this.estChargementModeleCourant(jeton, idModele)) {
                 return;
@@ -609,7 +656,7 @@ export class ControleurModele3D {
     }
 
 
-    async appliquerVueSaillanceInitiale(meshes, { jeton = this.jetonChangementModele, idModele = null } = {}) {
+    async appliquerVueSaillanceInitiale(meshes, { jeton = this.jetonChangementModele, idModele = null, mesures = null } = {}) {
         const scene = this.etatApplication.scenes?.scene3D;
         const camera = this.etatApplication.camera?.cameraBabylon;
 
@@ -647,6 +694,7 @@ export class ControleurModele3D {
                 exporterCsv: false,
                 masquerParcoursAnalyse: true,
                 estAnalyseValide: estAnalyseToujoursValide,
+                mesures,
                 diagnosticVue: this.diagnosticVueActif
                     ? (phase, cameraMesuree, attendue, details) => {
                         if (estAnalyseToujoursValide()) {

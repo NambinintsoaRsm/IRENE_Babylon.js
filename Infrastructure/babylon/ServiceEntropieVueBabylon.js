@@ -44,7 +44,8 @@ export class ServiceEntropieVueBabylon {
         configuration = constantesEntropie,
         masquerParcoursAnalyse = false,
         estAnalyseValide = null,
-        diagnosticVue = null
+        diagnosticVue = null,
+        mesures = null
     } = {}) {
         if (!scene || !camera) {
             throw new Error("Scène ou caméra introuvable pour choisir la vue par entropie.");
@@ -85,6 +86,7 @@ export class ServiceEntropieVueBabylon {
 
         const infosModele = this.calculerInfosModele(meshesValides);
         const vues = this.genererVuesSpheriques(configuration.parcoursSpherique);
+        mesures?.noter("vuesPrevues", vues.length);
 
         const rayonRecherche = this.calculerRayonRecherche({
             camera: cameraAnalyse,
@@ -105,7 +107,9 @@ export class ServiceEntropieVueBabylon {
                 // Le parcours peut durer plusieurs secondes. Céder régulièrement
                 // la main permet aux événements souris/clavier de l'interface GUI
                 // d'être traités pendant l'analyse hors écran.
+                let tPause = mesures?.debuter();
                 await this.cederAuNavigateur();
+                mesures?.finir("pausesParcours", tPause);
 
                 if (!analyseToujoursValide()) {
                     return null;
@@ -133,7 +137,9 @@ export class ServiceEntropieVueBabylon {
                     texteResultat._markAsDirty?.();
                 }
 
+                const tRendu = mesures?.debuter();
                 await this.rendreEtAttendre(scene, contexteCameraAnalyse);
+                mesures?.finir("rendusAnalyse", tRendu);
                 if (diagnosticVue) diagnosticVue("analyse-apres-rendu", cameraAnalyse,
                     { ...vue, rayon: rayonRecherche, cible: infosModele.centre }, { index: index + 1 });
 
@@ -141,8 +147,12 @@ export class ServiceEntropieVueBabylon {
                     return null;
                 }
 
-                const score = await this.calculerScoreImage(scene, configuration.analyseImage, contexteCameraAnalyse);
+                const tScore = mesures?.debuter();
+                const score = await this.calculerScoreImage(scene, configuration.analyseImage, contexteCameraAnalyse, mesures);
+                mesures?.finir("scoreImageTotal", tScore);
+                tPause = mesures?.debuter();
                 await this.cederAuNavigateur();
+                mesures?.finir("pausesParcours", tPause);
 
                 if (!analyseToujoursValide()) {
                     return null;
@@ -161,6 +171,7 @@ export class ServiceEntropieVueBabylon {
                 };
 
                 vuesAnalysees.push(resultatVue);
+                mesures?.noter("vuesAnalysees", vuesAnalysees.length);
 
                 if (this.estMeilleureVue(resultatVue, meilleureVue, configuration)) {
                     meilleureVue = resultatVue;
@@ -614,7 +625,7 @@ export class ServiceEntropieVueBabylon {
         });
     }
 
-    async calculerScoreImage(scene, configurationAnalyse, contexteCameraAnalyse = null) {
+    async calculerScoreImage(scene, configurationAnalyse, contexteCameraAnalyse = null, mesures = null) {
         const engine = scene.getEngine();
         const renderTarget = contexteCameraAnalyse?.renderTarget ?? null;
         const width = renderTarget
@@ -625,6 +636,7 @@ export class ServiceEntropieVueBabylon {
             : engine.getRenderHeight(true);
 
         let pixels;
+        const tLecture = mesures?.debuter();
 
         try {
             pixels = renderTarget
@@ -641,6 +653,8 @@ export class ServiceEntropieVueBabylon {
             console.warn("Impossible de lire les pixels pour l'entropie.", erreur);
 
             return this.creerScoreImageVide();
+        } finally {
+            mesures?.finir("lecturePixels", tLecture);
         }
 
         const donneesPixels = pixels?.data ?? pixels;
@@ -650,7 +664,7 @@ export class ServiceEntropieVueBabylon {
             return this.creerScoreImageVide();
         }
 
-        return this.calculerScoreDepuisPixels(donneesPixels, width, height, configurationAnalyse);
+        return this.calculerScoreDepuisPixels(donneesPixels, width, height, configurationAnalyse, mesures);
     }
 
     creerScoreImageVide() {

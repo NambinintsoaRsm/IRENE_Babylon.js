@@ -42,7 +42,11 @@
       <input id="azimut" type="range" min="-180" max="180" value="-45" step="5" disabled>
       <label for="elevation">Élévation : <output id="valeurElevation">30°</output></label>
       <input id="elevation" type="range" min="-75" max="75" value="30" step="5" disabled>
-      <button id="reinitialiser" disabled>Réinitialiser la vue</button>
+      <label for="zoom">Zoom : <output id="valeurZoom" for="zoom">100 %</output></label>
+      <input id="zoom" type="range" min="50" max="200" value="100" step="5" disabled>
+      <label for="eclairage">Intensité lumineuse : <output id="valeurEclairage" for="eclairage">100 %</output></label>
+      <input id="eclairage" type="range" min="0" max="200" value="100" step="5" disabled>
+      <button id="reinitialiser" disabled>Réinitialiser la vue et l’éclairage</button>
       <div>
         <button id="generer" disabled>Générer cette vignette</button>
         <button id="genererToutes" disabled>Générer toutes les vignettes</button>

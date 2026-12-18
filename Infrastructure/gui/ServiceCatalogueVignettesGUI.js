@@ -1,3 +1,23 @@
+/** Ordre de présentation : pipe, cruche décorée, puis pot orange.
+ * Les trois modèles occupent leurs emplacements disponibles ; les autres
+ * modèles (y compris les nouveaux) gardent leur position et la liste métier
+ * n'est jamais modifiée. Le classement reste stable à chaque réaffichage. */
+export function ordonnerModelesCatalogue(modeles) {
+    const ordre = [...modeles];
+    const priorites = new Map([["pipe", 0], ["cruche", 1], ["pot", 2]]);
+    const positions = [];
+    const concernes = [];
+    ordre.forEach((modele, index) => {
+        if (priorites.has(modele.id)) {
+            positions.push(index);
+            concernes.push(modele);
+        }
+    });
+    concernes.sort((a, b) => priorites.get(a.id) - priorites.get(b.id));
+    positions.forEach((position, index) => { ordre[position] = concernes[index]; });
+    return ordre;
+}
+
 /**
  * Projection du catalogue métier dans la grille Babylon GUI.
  * Le modèle graphique appartient au JSON ; aucun OBJ n'est chargé ici.
@@ -61,11 +81,19 @@ export class ServiceCatalogueVignettesGUI {
         if (!(bouton?.width > 0 && bouton.height > 0 && parent?.width > 0)) return;
         if (scroll.color !== "#00000000") scroll.color = "#00000000";
         if (scroll.thickness !== 0) scroll.thickness = 0;
-        const largeur = Math.floor(bouton.width / ratio);
+        // Réserver la barre même avant son apparition : le changement de
+        // visibilité du ScrollViewer ne doit jamais provoquer un débordement X.
+        const largeurBouton = Math.floor(bouton.width / ratio);
+        const origine = Math.max(0, (bouton.left - parent.left) / ratio - 2);
+        const disponible = Math.floor(parent.width / ratio - origine);
         const margeDroite = (parent.left + parent.width - bouton.left - bouton.width) / ratio;
         const barre = Math.max(1, Math.min(10, Math.floor(margeDroite - 1)));
+        const largeurScroll = Math.max(1, Math.min(disponible, largeurBouton + barre));
+        // Deux pixels physiques de sécurité absorbent les arrondis Babylon.
+        const securite = Math.max(2, Math.ceil(2 / ratio));
+        const largeur = Math.max(2, largeurScroll - barre - securite);
         const ecart = Math.min(10, Math.max(0, largeur - 2));
-        const cote = Math.max(1, (largeur - ecart) / 2);
+        const cote = Math.max(1, Math.floor((largeur - ecart) / 2));
         const hauteurRangee = cote + 12;
         let modifie = false;
         const fixer = (controle, propriete, valeur) => {
@@ -76,9 +104,9 @@ export class ServiceCatalogueVignettesGUI {
             }
         };
         if (scroll.barSize !== barre) { scroll.barSize = barre; modifie = true; }
-        fixer(scroll, "left", (bouton.left - parent.left) / ratio);
+        fixer(scroll, "left", origine);
         fixer(scroll, "top", (bouton.top + bouton.height - parent.top) / ratio + 12);
-        fixer(scroll, "width", largeur + barre);
+        fixer(scroll, "width", largeurScroll);
         fixer(this.grille, "width", largeur);
         this.hauteurRangee = hauteurRangee;
         for (let i = 0; i < this.grille.rowCount; i++) {
@@ -129,6 +157,7 @@ export class ServiceCatalogueVignettesGUI {
 
     /** Une reconstruction n'est nécessaire que si le catalogue a changé. */
     afficher(modeles, idActif) {
+        modeles = ordonnerModelesCatalogue(modeles);
         const signature = JSON.stringify(modeles.map(m => [m.id, m.nom, m.cheminVignette]));
         if (signature !== this.signature) {
             for (const { carte } of this.cartes) {
@@ -156,6 +185,7 @@ export class ServiceCatalogueVignettesGUI {
         const image = enfants.find(c => c.name === "ImpoCarte0Image");
         const texte = enfants.find(c => c.name === "ImpoCarte0Txt");
         const selection = enfants.find(c => c.name === "ImpoCarte0Selection");
+        const coche = selection.children.find(c => c.name === "ImpoCarte0SelectionTxt");
         const renommer = controle => {
             controle.name = controle.name.replace(/^ImpoCarte0/, `ImpoCarteDynamique${index}`);
             controle.metadata = { ...controle.metadata };
@@ -169,6 +199,13 @@ export class ServiceCatalogueVignettesGUI {
         texte.isVisible = false;
         image.isHitTestVisible = false;
         selection.isHitTestVisible = false;
+        // Le cercle reste visible et la coche seule traduit l'état actif.
+        selection.isVisible = true;
+        selection.color = carte.color;
+        selection.background = carte.background;
+        coche.color = carte.color;
+        coche.isVisible = false;
+        coche.isHitTestVisible = false;
         // Le symbole reste visible si l'image ne se charge pas. Pas de HEAD ni de fetch préalable.
         const secours = new BABYLON.GUI.TextBlock(`${carte.name}Secours`, "?");
         secours.fontSize = "45px";
@@ -178,7 +215,7 @@ export class ServiceCatalogueVignettesGUI {
         image.onImageLoadedObservable.addOnce(() => { secours.isVisible = false; });
         if (modele.cheminVignette) image.source = modele.cheminVignette;
         this.grille.addControl(carte, Math.floor(index / 2), index % 2);
-        this.cartes.push({ carte, selection, modele });
+        this.cartes.push({ carte, selection, coche, modele });
         carte.onPointerClickObservable.add(() => this.selectionner(modele.id));
     }
 
@@ -198,10 +235,11 @@ export class ServiceCatalogueVignettesGUI {
     marquerActif(idActif) {
         if (this.idAffiche === idActif) return;
         this.idAffiche = idActif;
-        for (const { carte, selection, modele } of this.cartes) {
+        for (const { carte, selection, coche, modele } of this.cartes) {
             const actif = modele.id === idActif;
             carte.thickness = actif ? 3 : 1;
-            selection.isVisible = actif;
+            selection.isVisible = true;
+            coche.isVisible = actif;
         }
     }
 }

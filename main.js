@@ -1,3 +1,4 @@
+import { ServicePerformancesModeles } from "./Infrastructure/diagnostic/ServicePerformancesModeles.js";
 import { ReinitialiserAccessibiliteGlobaleUC } from "./UseCases/interfaceUseCases/ReinitialiserAccessibiliteGlobaleUC.js";
 import { ChangerPourcentageTexteUC } from "./UseCases/interfaceUseCases/ChangerPourcentageTexteUC.js";
 import { configurationBorduresGUI } from "./Configuration/configurationBorduresGUI.js";
@@ -1137,7 +1138,10 @@ async function main() {
         serviceCameraBabylon
     });
 
+    // Collecte locale des temps, indépendante de la logique de chargement.
+    const servicePerformancesModeles = new ServicePerformancesModeles();
     const controleurModele3D = new ControleurModele3D({
+        servicePerformancesModeles,
         etatApplication,
         listerModelesUC,
         changerModeleActifUC,
@@ -1352,6 +1356,38 @@ async function main() {
         };
 
         window.annaModeles = {
+            diagnosticPerformances: (actif = true) => servicePerformancesModeles.activer(actif),
+            performances: () => {
+                const rapport = servicePerformancesModeles.dernier();
+                if (!rapport) return null;
+                console.info("[Performances 3D]", rapport.idModele, rapport.totalMs, "ms", rapport.details);
+                console.table(Object.entries(rapport.phases).map(([phase, valeurs]) => ({ phase, ...valeurs })));
+                console.table(rapport.ressources);
+                return rapport;
+            },
+            historiquePerformances: () => {
+                const rapports = servicePerformancesModeles.lireHistorique();
+                console.table(rapports.map(r => ({ modele: r.idModele, statut: r.statut,
+                    totalMs: r.totalMs, importMs: r.phases.importBabylon?.ms,
+                    saillanceMs: r.phases.saillanceTotal?.ms, gmmMs: r.phases.gmmTotal?.ms,
+                    pausesGmmMs: r.phases.pausesGmm?.ms, lectureMs: r.phases.lecturePixels?.ms,
+                    saillance: r.details.saillance })));
+                return rapports;
+            },
+            effacerPerformances: () => servicePerformancesModeles.effacer(),
+            exporterPerformances: () => {
+                const rapports = servicePerformancesModeles.lireHistorique();
+                const blob = new Blob([JSON.stringify({ version: 1, rapports }, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const lien = document.createElement("a");
+                lien.href = url;
+                lien.download = "performances-modeles-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+                document.body.appendChild(lien);
+                lien.click();
+                lien.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                return rapports;
+            },
             diagnosticVue: (actif = true) => controleurModele3D.activerDiagnosticVue(actif),
             etatVue: () => controleurModele3D.etatDiagnosticVue(),
             tracesVue: () => {

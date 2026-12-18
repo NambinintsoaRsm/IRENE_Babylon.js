@@ -823,7 +823,7 @@ export class ServiceStyleInterfaceGUI {
         }
     }
 
-    /** Même palette que Réinitialiser ; la nuance distingue la position active. */
+    /** Le choix actif est inversé par rapport au thème ; le contour reste renforcé. */
     appliquerStylePositionAccess(etatApplication, theme = obtenirThemeInterface(etatApplication.interface.parametres.theme)) {
         const texture = etatApplication.gui.advancedTexture;
         const p = etatApplication.interface.parametres;
@@ -833,10 +833,14 @@ export class ServiceStyleInterfaceGUI {
         for (const [nom,actif] of [["GaucheBtn",gauche],["DroitBtn",!gauche]]) {
             const b=texture?.getControlByName?.(nom);
             if(!b) continue;
-            const fond=sombre ? (actif ? palette.survolSombre : palette.fondSombre) : (actif ? palette.survolClair : palette.fondClair);
+            const fond = actif ? (sombre ? "#FFFFFF" : "#222222")
+                : (sombre ? palette.fondSombre : palette.fondClair);
             this.memoriserStyleOriginal(b);
             b.metadata.positionSelectionnee = actif;
-            b.background=fond;
+            b.background = fond;
+            // Le survol ne doit pas masquer l’état de sélection.
+            b.pointerEnterAnimation = () => {};
+            b.pointerOutAnimation = () => {};
             this.appliquerEpaisseurBordureBouton(b, p.tailleBorduresBoutons);
             this.corrigerContrasteBouton(b);
         }

@@ -10,7 +10,7 @@ export function destinationVignette(chemin) {
 const $ = id => document.getElementById(id);
 const elements = Object.fromEntries([
     "apercu", "detecter", "modele", "previsualiser", "azimut", "elevation",
-    "valeurAzimut", "valeurElevation", "reinitialiser", "generer", "genererToutes", "etat", "resultats"
+    "valeurAzimut", "valeurElevation", "zoom", "valeurZoom", "eclairage", "valeurEclairage", "reinitialiser", "generer", "genererToutes", "etat", "resultats"
 ].map(id => [id, $(id)]));
 const detection = new ServiceDetectionModeles3D({ dossierModeles: chemins.modeles.dossier });
 const vues = new Map();
@@ -20,8 +20,9 @@ let modeleCharge = null;
 let occupe = false;
 let rendu;
 
-const vueDefaut = () => ({ azimut: configurationVignettes.azimut, elevation: configurationVignettes.elevation });
-const vuePour = modele => vues.get(modele.chemin) ?? vueDefaut();
+const vueDefaut = () => ({ azimut: configurationVignettes.azimut, elevation: configurationVignettes.elevation,
+    zoom: configurationVignettes.zoom, eclairage: configurationVignettes.eclairage });
+const vuePour = modele => ({ ...vueDefaut(), ...vues.get(modele.chemin) });
 const selection = () => modeles[Number(elements.modele.value)];
 const informer = message => { elements.etat.textContent = message; };
 const messageErreur = erreur => erreur?.message ?? String(erreur);
@@ -33,7 +34,7 @@ function actualiserCommandes() {
     for (const id of ["modele", "previsualiser", "generer", "genererToutes"]) {
         elements[id].disabled = occupe || !disponible;
     }
-    for (const id of ["azimut", "elevation", "reinitialiser"]) {
+    for (const id of ["azimut", "elevation", "zoom", "eclairage", "reinitialiser"]) {
         elements[id].disabled = occupe || !apercuActif;
     }
 }
@@ -54,6 +55,10 @@ function synchroniserVue(modele) {
     elements.elevation.value = vue.elevation;
     elements.valeurAzimut.textContent = `${vue.azimut}°`;
     elements.valeurElevation.textContent = `${vue.elevation}°`;
+    elements.zoom.value = vue.zoom;
+    elements.eclairage.value = vue.eclairage;
+    elements.valeurZoom.textContent = `${vue.zoom} %`;
+    elements.valeurEclairage.textContent = `${vue.eclairage} %`;
 }
 
 async function afficherModele(modele) {
@@ -140,13 +145,17 @@ elements.previsualiser.addEventListener("click", () => executer(async () => {
 }));
 function modifierVue() {
     if (occupe || modeleCharge !== selection() || !modeleCharge) return;
-    vues.set(modeleCharge.chemin, { azimut: Number(elements.azimut.value), elevation: Number(elements.elevation.value) });
+    // Réglages propres à chaque objet, réutilisés pour la capture individuelle ou groupée.
+    vues.set(modeleCharge.chemin, { azimut: Number(elements.azimut.value), elevation: Number(elements.elevation.value),
+        zoom: Number(elements.zoom.value), eclairage: Number(elements.eclairage.value) });
     synchroniserVue(modeleCharge);
     rendu.afficher(vuePour(modeleCharge));
     informer("Vue ajustée. Générer la vignette pour enregistrer ce cadrage.");
 }
 elements.azimut.addEventListener("input", modifierVue);
 elements.elevation.addEventListener("input", modifierVue);
+elements.zoom.addEventListener("input", modifierVue);
+elements.eclairage.addEventListener("input", modifierVue);
 elements.reinitialiser.addEventListener("click", () => {
     if (!modeleCharge || occupe) return;
     vues.delete(modeleCharge.chemin);
