@@ -3,14 +3,19 @@
  * Le modèle graphique appartient au JSON ; aucun OBJ n'est chargé ici.
  */
 export class ServiceCatalogueVignettesGUI {
-    constructor({ texture, grille, menu, bouton, fleche, controlesMasques, obtenirCatalogue }) {
+    constructor({ texture, grille, menu, bouton, fleche, controlesMasques, obtenirCatalogue, serviceIcones, selectionnerModele, obtenirIdActif }) {
         this.texture = texture;
         this.grille = grille;
         this.menu = menu;
         this.bouton = bouton;
         this.fleche = fleche;
+        this.serviceIcones = serviceIcones;
         this.controlesMasques = controlesMasques.filter(Boolean);
         this.obtenirCatalogue = obtenirCatalogue;
+        this.selectionnerModele = selectionnerModele;
+        this.obtenirIdActif = obtenirIdActif;
+        this.selectionEnCours = false;
+        this.idAffiche = undefined;
         this.visibilites = null;
         this.ouvert = false;
         this.scroll = texture.getControlByName("ImpoCatalogueScroll");
@@ -23,13 +28,17 @@ export class ServiceCatalogueVignettesGUI {
         grille.removeControl(this.template);
         this.configurerDefilement();
         // Le menu peut changer de largeur avec la résolution et l'accessibilité.
-        this.observateurDisposition = this.scroll.onAfterDrawObservable.add(() => this.ajusterLargeur());
+        this.observateurDisposition = this.scroll.onAfterDrawObservable.add(() => {
+            this.ajusterLargeur();
+            // La sélection provient du contrôleur, jamais du dernier clic.
+            if (!this.selectionEnCours) this.marquerActif(this.obtenirIdActif());
+        });
         this.observateurBouton = this.bouton.onPointerClickObservable.add(() => {
             if (this.ouvert) this.fermer();
             else this.ouvrir();
         });
         this.scroll.isVisible = false;
-        this.fleche.text = "▶";
+        this.serviceIcones.mettreAJourFleche(this.fleche, false);
     }
 
     /** Babylon décide seul si la barre verticale est nécessaire. */
@@ -104,7 +113,7 @@ export class ServiceCatalogueVignettesGUI {
             this.ouvert = true;
         }
         this.scroll.isVisible = true;
-        this.fleche.text = "▼";
+        this.serviceIcones.mettreAJourFleche(this.fleche, true);
         return this.afficher(modeles, idActif);
     }
 
@@ -114,7 +123,7 @@ export class ServiceCatalogueVignettesGUI {
         this.visibilites?.forEach(([c, visible]) => { c.isVisible = visible; });
         this.visibilites = null;
         this.ouvert = false;
-        this.fleche.text = "▶";
+        this.serviceIcones.mettreAJourFleche(this.fleche, false);
         this.texture.markAsDirty();
     }
 
@@ -135,6 +144,7 @@ export class ServiceCatalogueVignettesGUI {
             this.signature = signature;
         }
         this.ajusterLargeur();
+        this.idAffiche = undefined;
         this.marquerActif(idActif);
         this.texture.markAsDirty();
         return this.cartes.length;
@@ -169,9 +179,25 @@ export class ServiceCatalogueVignettesGUI {
         if (modele.cheminVignette) image.source = modele.cheminVignette;
         this.grille.addControl(carte, Math.floor(index / 2), index % 2);
         this.cartes.push({ carte, selection, modele });
+        carte.onPointerClickObservable.add(() => this.selectionner(modele.id));
+    }
+
+    /** Les clics supplémentaires sont ignorés jusqu’à la fin du chargement. */
+    async selectionner(idModele) {
+        if (this.selectionEnCours || !this.ouvert) return;
+        this.selectionEnCours = true;
+        try { await this.selectionnerModele(idModele); }
+        catch (erreur) { console.error("[Catalogue] Chargement impossible.", erreur); }
+        finally {
+            this.selectionEnCours = false;
+            this.marquerActif(this.obtenirIdActif());
+            this.texture.markAsDirty();
+        }
     }
 
     marquerActif(idActif) {
+        if (this.idAffiche === idActif) return;
+        this.idAffiche = idActif;
         for (const { carte, selection, modele } of this.cartes) {
             const actif = modele.id === idActif;
             carte.thickness = actif ? 3 : 1;

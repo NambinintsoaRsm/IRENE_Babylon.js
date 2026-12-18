@@ -16,7 +16,7 @@ export const configurationIconesGUI = Object.freeze({
         // identiques ; seuls les contrôles inscrits utilisent ce mécanisme.
         normalisationVisuelle: Object.freeze({
             actif: true,
-            nomsControles: Object.freeze(["PlcDropBtnIcoTxt"]),
+            nomsControles: Object.freeze(["PlcDropBtnIcoTxt", "ImpDropBtnTxt"]),
             symboleReference: "▶"
         }),
         // Toutes les autres flèches conservent les tailles JSON.

@@ -63,6 +63,7 @@ export class ControleurModele3D {
         // clique rapidement sur plusieurs modèles, seuls le dernier chargement
         // et son calcul de saillance ont le droit de modifier l'état ou la caméra.
         this.jetonChangementModele = 0;
+        this.chargementEnCours = null;
 
         // Une vue de saillance est mémorisée par modèle pendant la session.
         // Ainsi, si l'utilisateur tourne manuellement l'objet puis reclique sur
@@ -131,7 +132,40 @@ export class ControleurModele3D {
      * @param {string} idModele Identifiant métier du modèle à charger.
      * @returns {Promise<Object|null>} État du modèle après chargement, ou null si la demande est devenue obsolète.
      */
+    /** Le catalogue ne lance jamais deux pipelines concurrents. Le verrou couvre
+     * aussi la préparation de la vue initiale, au-delà de l’import des meshes.
+     */
+    async selectionnerDepuisCatalogue(idModele) {
+        if (this.chargementEnCours) return;
+        const etat = this.etatApplication.modele3d;
+        const precedent = etat.modeleActuel?.id;
+        if (precedent === idModele && !etat.erreurChargement) return;
+        try {
+            await this.changerModele(idModele);
+        } catch (erreur) {
+            // Le pipeline existant détruit les anciens meshes avant l’import.
+            // Restaurer le modèle précédent nécessite donc un nouveau chargement.
+            if (precedent && precedent !== idModele) {
+                try { await this.changerModele(precedent); }
+                catch (erreurRestauration) {
+                    console.error("[Modèles 3D] Restauration impossible.", erreurRestauration);
+                }
+            }
+            throw erreur;
+        }
+    }
+
+    /** Suivi de la promesse complète, y compris au démarrage. */
     async changerModele(idModele) {
+        const operation = this.executerChangementModele(idModele);
+        this.chargementEnCours = operation;
+        try { return await operation; }
+        finally {
+            if (this.chargementEnCours === operation) this.chargementEnCours = null;
+        }
+    }
+
+    async executerChangementModele(idModele) {
         const idActuel = this.etatApplication?.modele3d?.modeleActuel?.id
             ?? this.etatApplication?.modele3d?.modeleSelectionne?.id
             ?? null;

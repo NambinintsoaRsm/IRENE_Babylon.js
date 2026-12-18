@@ -1311,11 +1311,20 @@ async function main() {
             menu: menuCatalogue,
             bouton: boutonCatalogue,
             fleche: flecheCatalogue,
+            // Réutiliser la normalisation optique sans imposer la taille du sélecteur de police.
+            serviceIcones: controleurInterface.serviceIconesGUI,
             controlesMasques: ["AppBtn", "LoupeBtn", "ImpoListeScroll"]
                 .map(nom => chercherCatalogue(menuCatalogue, nom)),
+            selectionnerModele: id => controleurModele3D.selectionnerDepuisCatalogue(id),
+            obtenirIdActif: () => {
+                const etat = etatApplication.modele3d;
+                return etat.erreurChargement || controleurModele3D.chargementEnCours
+                    ? null : etat.modeleActuel?.id ?? null;
+            },
             obtenirCatalogue: () => ({
                 modeles: listerModelesUC.executer(),
-                idActif: etatApplication.modele3d.modeleActuel?.id
+                idActif: etatApplication.modele3d.erreurChargement || controleurModele3D.chargementEnCours
+                    ? null : etatApplication.modele3d.modeleActuel?.id ?? null
             })
         }) : null;
 
