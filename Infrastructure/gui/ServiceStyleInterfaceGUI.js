@@ -398,7 +398,7 @@ export class ServiceStyleInterfaceGUI {
         const caractere = String(style.caractereIcone ?? "X");
         const police = String(style.policeIcone ?? constantesInterface.flechesNavigation?.police ?? "Arial");
         const poids = String(style.poidsIcone ?? "700");
-        const regleCroix = [configurationIconesGUI.croixQuitter, configurationIconesGUI.croixAccueil, configurationIconesGUI.croixAccessibilite]
+        const regleCroix = [configurationIconesGUI.croixQuitter, configurationIconesGUI.croixAccueil, configurationIconesGUI.croixImportation, configurationIconesGUI.croixAccessibilite]
             .find(regle => regle.nom === texte.name);
         const epaisseurContour = Math.max(0, Number(regleCroix?.epaisseurContour ?? style.epaisseurVisuelleIcone) || 0);
         const margeRatio = Math.max(0, Math.min(0.35,

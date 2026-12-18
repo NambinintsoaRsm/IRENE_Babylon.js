@@ -72,6 +72,14 @@ export class ServiceDispositionMainMenuGUI {
         this.grilleQuitter = chercher(this.quitter, "FermBtnGrid");
         this.texteQuitter = chercher(this.grilleQuitter, "FermBtnTxt");
         this.croixQuitter = chercher(this.grilleQuitter, "FermBtnIco");
+        this.catalogueVignettes = chercher(this.menu, "ImpoCatalogueScroll");
+        // Ces libellés sont dimensionnés par la disposition du menu, même à
+        // 100 %. L’AutoFit ne doit jamais réduire leur taille de lecture.
+        for (const texte of [...this.boutons.map(b => b.texte), this.texteQuitter]) {
+            if (!texte) continue;
+            texte.metadata ??= {};
+            texte.metadata.nePasAutoFit = true;
+        }
         // Dans le JSON, la croix est dans un Rectangle de la première cellule.
         this.carreQuitter = this.croixQuitter?.parent;
         this.acces = chercher(this.pied, "AccesBtn");
@@ -185,11 +193,17 @@ export class ServiceDispositionMainMenuGUI {
         const coteBase = Math.min(hBase,lBase*partBase);
         // Le carré de fermeture suit le libellé, pas le pourcentage global.
         const tailleQuitter = Number(this.texteQuitter.fontSizeInPixels) || 0;
-        const cote = defaut ? coteBase : Math.max(coteBase, Math.ceil(tailleQuitter * 1.15));
         const esp = parametres.espacementTexte === true;
         const gap = 12*ratio;
-        const hauteurQuitter = defaut ? hBase : Math.max(cote,this.mesurerHauteurTexte(this.texteQuitter),hBase);
-        const largeurQuitter = defaut ? lBase : Math.max(lBase,cote+gap+this.mesurerTexte(this.texteQuitter,esp));
+        const hauteurTexteQuitter = this.mesurerHauteurTexte(this.texteQuitter);
+        const largeurTexteQuitter = this.mesurerTexte(this.texteQuitter, esp);
+        // Même avec les préférences par défaut, adapter la géométrie si le
+        // référentiel de texture ou les métriques de la police ne suffisent pas.
+        defaut = defaut && hBase >= hauteurTexteQuitter
+            && lBase * (1-partBase) >= largeurTexteQuitter + gap;
+        const cote = defaut ? coteBase : Math.max(coteBase, Math.ceil(tailleQuitter * 1.15));
+        const hauteurQuitter = defaut ? hBase : Math.max(cote,hauteurTexteQuitter,hBase);
+        const largeurQuitter = defaut ? lBase : Math.max(lBase,cote+gap+largeurTexteQuitter);
         // Réserve des colonnes du pied (la cellule AccesBtn occupe 30 %).
         // Le pied ne grandit que si la taille de l'icône dépasse sa hauteur initiale.
         const facteurAcces = Math.min(facteur, Math.max(1, interieur*.25 / this.pixelsReference(this.referenceAcces,"height")));
@@ -274,14 +288,14 @@ export class ServiceDispositionMainMenuGUI {
         return { ...resultat, cibles: hauteurs.map((h,i) => h / ratios[i]),
             espacementCible: resultat.espacement / ratioEspacement };
     }
-    mesurerTexte(t, espacement, pictogramme = false, tailleCible = null) {
+    mesurerTexte(t, espacement, pictogramme = false, tailleCible = null, texteCible = null) {
         const taille = tailleCible ?? Number(t.fontSizeInPixels);
         if (!(taille > 0) || !this.ctx) return 0;
         const famille = String(t.fontFamily || "Arial");
         this.ctx.font = `${t.fontStyle || "normal"} ${t.fontWeight || "400"} ${taille}px ${famille.includes(",") || /^["']/.test(famille) ? famille : `"${famille}"`}`;
         this.ctx.textAlign = "left";
         const tracking = pictogramme ? 0 : (Number(t.metadata?.ratioEspacementBase) || 0) + (espacement ? ratioEspacementGras(constantesInterface.espacementSupplementaire) : 0);
-        const chaine = String(t.metadata?.texteOriginal ?? t.text ?? "");
+        const chaine = String(texteCible ?? t.metadata?.texteOriginal ?? t.text ?? "");
         const textes = pictogramme ? [chaine, "▶", "▼"] : [chaine];
         const margeBase = Math.max(3, taille * .08, nombre(t.outlineWidth));
         const largeur = Math.max(...textes.map(chaine => {
@@ -312,6 +326,35 @@ export class ServiceDispositionMainMenuGUI {
             bordure: this.bordures(bouton) + this.pixels(bouton,"paddingLeft") + this.pixels(bouton,"paddingRight")
         };
     }
+    /** Réserve la largeur d'un mot entier par colonne, sans réduire la police.
+     * Le catalogue reste un prototype statique ; les cartes se mesureront
+     * également lorsqu'elles seront générées à partir du catalogue dynamique.
+     */
+    reserveLargeurCatalogue(espacement) {
+        const scroll = this.catalogueVignettes;
+        if (!scroll || scroll.isVisible === false || scroll.notRenderable === true) return 0;
+        const grille = scroll.children?.find(c => c.name === "ImpoCatalogueGrid")
+            ?? scroll.getDescendants?.().find(c => c.name === "ImpoCatalogueGrid");
+        if (!grille) return 0;
+        const colonnes = grille.columnCount ?? 2;
+        const partScroll = proportion(scroll.width);
+        const partGrille = proportion(grille.width);
+        if (!(colonnes > 0 && partScroll > 0 && partGrille > 0)) return 0;
+        let largeurCellule = 0;
+        for (const carte of grille.children ?? []) {
+            if (carte.isVisible === false) continue;
+            const texte = carte.children?.find(c => c.metadata?.roleLibelleCatalogue === true);
+            const partCarte = proportion(carte.width);
+            const partTexte = proportion(texte?.width);
+            if (!texte || !(partCarte > 0 && partTexte > 0)) continue;
+            const mots = String(texte.metadata?.texteOriginal ?? texte.text ?? "").split(/\s+/).filter(Boolean);
+            const largeur = Math.max(0, ...mots.map(mot => this.mesurerTexte(texte, espacement, false, null, mot)));
+            largeurCellule = Math.max(largeurCellule, (largeur/partTexte + this.bordures(carte))/partCarte);
+        }
+        if (!largeurCellule) return 0;
+        const barre = nombre(scroll.barSize) * Math.max(1, this.ratio("width",scroll));
+        return (largeurCellule*colonnes/partGrille + barre + this.bordures(scroll))/partScroll + this.bordures(this.menu);
+    }
     actualiser(parametres, { animer = true } = {}) {
         if (!parametres || !this.menu || !this.ctx || this.boutons.length !== BOUTONS.length) return;
         this.parametres = { ...parametres };
@@ -330,7 +373,8 @@ export class ServiceDispositionMainMenuGUI {
             const icones = this.preparerIcones(parametres,defaut,largeurParent,facteur);
             const mesures = this.boutons.map((b,i) => this.mesurerBouton(b,parametres.espacementTexte === true,icones ? this.referencesIcones[i] : null,icones?.facteur));
             if (mesures.some(m => !m || !(m.texte > 0))) return null;
-            const resultat = calculerLargeurMainMenu({ largeurParent, reference: Math.max(largeurParent * partReference, !defaut && icones ? Math.max(icones.reserveQuitter,icones.reserveAcces) : 0),
+            const resultat = calculerLargeurMainMenu({ largeurParent, reference: Math.max(largeurParent * partReference, icones ? Math.max(icones.reserveQuitter,icones.reserveAcces) : 0,
+                    this.reserveLargeurCatalogue(parametres.espacementTexte === true)),
                 reserveOnglet: icones?.largeurOnglet ?? this.pixels(this.onglet,"width"), bordureMenu: this.bordures(this.menu), boutons: mesures });
             const vertical = this.calculerDispositionVerticale(defaut,icones);
             return {icones,mesures,resultat,vertical};
@@ -355,12 +399,11 @@ export class ServiceDispositionMainMenuGUI {
         const {icones,mesures,resultat,vertical} = disposition;
         for (const texte of [...this.boutons.map(b => b.texte), ...(icones ? [this.texteQuitter] : [])]) {
             texte.metadata ??= {};
-            texte.metadata.largeurMainMenuDynamique = !defaut;
-            if (!defaut) {
-                // Lors d'un passage depuis 100 %, l'AutoFit historique a pu réduire
-                // la police. Les paramètres texte sont appliqués avant ce service.
-                delete texte.metadata.signatureAutoFit;
-            }
+            texte.metadata.largeurMainMenuDynamique = true;
+            texte.metadata.nePasAutoFit = true;
+            // Les paramètres texte sont appliqués avant ce service. Ne pas
+            // réutiliser une signature de réduction d'un ancien AutoFit.
+            delete texte.metadata.signatureAutoFit;
         }
         // Exactement la valeur du JSON au réglage par défaut.
         const cible = resultat.cible / largeurParent * 100;

@@ -52,6 +52,7 @@ import { ServiceDispositionBienvenueGUI } from "./Infrastructure/gui/ServiceDisp
 import { ServiceTexteGUI } from "./Infrastructure/gui/ServiceTexteGUI.js";
 import { ServiceTexteResponsiveGUI } from "./Infrastructure/gui/ServiceTexteResponsiveGUI.js";
 import { ServiceBlocagePointeurGUI } from "./Infrastructure/gui/ServiceBlocagePointeurGUI.js";
+import { ServiceCatalogueVignettesGUI } from "./Infrastructure/gui/ServiceCatalogueVignettesGUI.js";
 import { ServiceListeModelesGUI } from "./Infrastructure/gui/ServiceListeModelesGUI.js";
 import { ServiceControlesSpeciauxGUI } from "./Infrastructure/gui/ServiceControlesSpeciauxGUI.js";
 
@@ -1289,6 +1290,35 @@ async function main() {
     controleurProfil.restaurerReglagesApparenceDepuisProfil?.(profilRestaure);
     controleurProfil.installerSauvegardeAutomatique();
 
+    // Le catalogue est une vue du cas d’usage existant, indépendante des commandes console.
+    const textureCatalogue = etatApplication.gui.advancedTexture;
+    const menuCatalogue = textureCatalogue.getControlByName("MainMenuRect");
+    const chercherCatalogue = (racine, nom) => {
+        if (racine?.name === nom) return racine;
+        for (const enfant of racine?.children ?? []) {
+            const resultat = chercherCatalogue(enfant, nom);
+            if (resultat) return resultat;
+        }
+        return null;
+    };
+    const grilleCatalogue = textureCatalogue.getControlByName("ImpoCatalogueGrid");
+    const boutonCatalogue = chercherCatalogue(menuCatalogue, "ImpBtn");
+    const flecheCatalogue = chercherCatalogue(boutonCatalogue, "ImpDropBtnTxt");
+    const serviceCatalogue = grilleCatalogue && boutonCatalogue && flecheCatalogue
+        ? new ServiceCatalogueVignettesGUI({
+            texture: textureCatalogue,
+            grille: grilleCatalogue,
+            menu: menuCatalogue,
+            bouton: boutonCatalogue,
+            fleche: flecheCatalogue,
+            controlesMasques: ["AppBtn", "LoupeBtn", "ImpoListeScroll"]
+                .map(nom => chercherCatalogue(menuCatalogue, nom)),
+            obtenirCatalogue: () => ({
+                modeles: listerModelesUC.executer(),
+                idActif: etatApplication.modele3d.modeleActuel?.id
+            })
+        }) : null;
+
     // Aide de test en développement : permet de forcer la sauvegarde depuis la console
     // sans attendre la fermeture de l’onglet.
     if (typeof window !== "undefined") {
@@ -1314,10 +1344,13 @@ async function main() {
 
         window.annaModeles = {
             dossier: chemins.modeles.dossier,
+            afficherVignettes: () => serviceCatalogue?.ouvrir(),
+            masquerVignettes: () => serviceCatalogue?.fermer(),
             liste: () => etatApplication.modele3d.modelesDisponibles.map((modele) => ({
                 id: modele.id,
                 nom: modele.nom,
-                chemin: modele.chemin
+                chemin: modele.chemin,
+                cheminVignette: modele.cheminVignette
             })),
             actualiser: async () => {
                 await listerModelesUC.actualiserDepuisDossier({ forcer: true });

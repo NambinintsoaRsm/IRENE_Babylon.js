@@ -20,18 +20,19 @@ export function repartirLignes(minima, hauteur, references) {
 }
 
 /** Disposition du panneau existant : aucun nouveau contrôle, aucun changement de parent. */
-export class ServiceDispositionBienvenueGUI {
-    constructor({etatApplication, serviceStyleInterfaceGUI}) {
+class DispositionPanneauAccueilGUI {
+    constructor({etatApplication, serviceStyleInterfaceGUI, prefixe="Bienv"}) {
+        this.avecIcone=prefixe==="Bienv";
         this.etat=etatApplication;
         this.style=serviceStyleInterfaceGUI;
         this.texture=etatApplication.gui.advancedTexture;
         const trouver=n=>this.texture.getControlByName(n);
-        this.panneau=trouver("BienvRect");
-        this.grille=trouver("BienvMainGrid");
-        this.titre=trouver("BienvMainTxtTop");
-        this.message=trouver("BienvMainTxtBot");
-        this.fermer=trouver("BienvFermBtn");
-        this.croix=trouver("BienvFermBtnIco");
+        this.panneau=trouver(`${prefixe}Rect`);
+        this.grille=trouver(`${prefixe}MainGrid`);
+        this.titre=trouver(`${prefixe}MainTxtTop`);
+        this.message=trouver(`${prefixe}MainTxtBot`);
+        this.fermer=trouver(`${prefixe}FermBtn`);
+        this.croix=trouver(`${prefixe}FermBtnIco`);
         if (![this.panneau,this.grille,this.titre,this.message,this.fermer,this.croix].every(Boolean)) return;
         this.ctx=document.createElement("canvas").getContext("2d");
         const f=this.fermer, t=this.titre;
@@ -40,7 +41,7 @@ export class ServiceDispositionBienvenueGUI {
             cote:f._width?.isPixel ? f._width.value : parseFloat(f.width),
             largeurFermer:f.width, hauteurFermer:f.height,
             titre:{width:t.width,height:t.height,top:t.top,textWrapping:t.textWrapping,verticalAlignment:t.verticalAlignment},
-            message:{width:this.message.width,height:this.message.height, paddingTop:this.message.paddingTop}};
+            message:{width:this.message.width,height:this.message.height, paddingTop:this.message.paddingTop,textWrapping:this.message.textWrapping}};
         this.courant={w:fraction(this.base.largeur),h:fraction(this.base.hauteur),lignes:[...this.base.lignes],cote:this.base.cote,
             titreH:fraction(this.base.titre.height),titreTop:fraction(this.base.titre.top),texteW:1};
         this.decoupeTitreOriginale=t._breakLines;
@@ -123,8 +124,8 @@ export class ServiceDispositionBienvenueGUI {
             // Marges physiques identiques pour les deux blocs, en plus du padding historique.
             const marge=Math.max(24*ratio,Math.max(Number(this.titre.fontSizeInPixels)||0,Number(this.message.fontSizeInPixels)||0)*.45);
             const texteW=borne(1-2*marge/interieur,.1,1);
-            const titre=this.mesurer(this.titre,interieur*texteW,parametres);
-            const message=this.mesurer(this.message,interieur*texteW*.98*.98,parametres,true);
+            const titre=this.mesurer(this.titre,interieur*texteW* (this.avecIcone ? 1 : fraction(this.base.titre.width)),parametres);
+            const message=this.mesurer(this.message,interieur*texteW*(this.avecIcone ? .98*.98 : fraction(this.base.message.width)),parametres,this.avecIcone);
             const espace=Math.max(16*ratio,Math.min(32*ratio,Number(this.titre.fontSizeInPixels)*.4));
             const minima=[cote*ratio+16*ratio,
                 titre.hauteur+espace*2,
@@ -164,6 +165,7 @@ export class ServiceDispositionBienvenueGUI {
             this.titre.textWrapping=BABYLON.GUI.TextWrapping.WordWrap;
             this.titre.verticalAlignment=this.base.titre.verticalAlignment;
             this.message.paddingTop=this.base.message.paddingTop;
+            if(!this.avecIcone)this.message.textWrapping=BABYLON.GUI.TextWrapping.WordWrap;
         }
         const debut={...this.courant,lignes:[...this.courant.lignes]};
         const appliquer=t=>{
@@ -198,5 +200,23 @@ export class ServiceDispositionBienvenueGUI {
         let origine;
         const etape=instant=>{origine??=instant;const t=borne((instant-origine)/200,0,1);appliquer(1-(1-t)**3);this.frame=t<1?requestAnimationFrame(etape):null;};
         this.frame=requestAnimationFrame(etape);
+    }
+}
+
+/** Les deux étapes partagent le même algorithme, mais gardent leurs textes et
+ * leurs références JSON. L'accueil seul réserve la place du pictogramme en ligne. */
+export class ServiceDispositionBienvenueGUI {
+    constructor(options) {
+        this.bienvenue = new DispositionPanneauAccueilGUI(options);
+        this.importation = new DispositionPanneauAccueilGUI({...options, prefixe: "Impo"});
+    }
+    actualiser(parametres, options) {
+        this.bienvenue.actualiser(parametres, options);
+        this.importation.actualiser(parametres, options);
+    }
+    get diagnostic() { return this.bienvenue.diagnostic; }
+    detruire() {
+        this.bienvenue.detruire();
+        this.importation.detruire();
     }
 }

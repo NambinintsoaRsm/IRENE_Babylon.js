@@ -162,11 +162,19 @@ export class ServiceDispositionAccessGUI {
         const reference=Math.abs(parseFloat(refLeft)||0)*(refLeft.endsWith("%")?disponible/100:r);
         const menu=c("MainMenuRect");
         const chercher=(racine,nom)=>racine?.name===nom?racine:(racine?.children??[]).map(x=>chercher(x,nom)).find(Boolean);
-        const mesure=n=>chercher(menu,n)?._currentMeasure;
+        const mesure=n=>{
+            const controle=chercher(menu,n);
+            return controle?.isVisible!==false && !controle?.notRenderable ? controle?._currentMeasure : null;
+        };
+        // Le rectangle de la croix, et non le bouton qui contient aussi le libellé,
+        // détermine la portion verticale réellement visible. Le JSON conserve Y.
+        const cadreQuitter=chercher(menu,"FermBtnIco")?.parent;
+        const mesureCadre=cadreQuitter?.isVisible!==false && !cadreQuitter?.notRenderable
+            ? cadreQuitter?._currentMeasure : null;
         const mm=menu?._currentMeasure;
         // Ne pas suivre un menu latéral replié ou en cours de translation hors écran.
         const menuAncre=menu?.isVisible!==false && mm && parent && (gauche ? Math.abs(mm.left-parent.left) : Math.abs(mm.left+mm.width-parent.left-parent.width))<=2*r;
-        const retrait=menuAncre?calculerAncrageAccess({parent,panneau:panel,quitter:mesure("FermBtn"),boutons:["ImpBtn","AppBtn","LoupeBtn"].map(mesure),gauche,reference}):reference;
+        const retrait=menuAncre?calculerAncrageAccess({parent,panneau:panel,quitter:mesureCadre,boutons:["ImpBtn","AppBtn","LoupeBtn"].map(mesure),gauche,reference}):reference;
         this.fixer(this.panneau,"left",gauche?retrait:-retrait);
         const maximum=Math.max(1,Math.min(disponible*(this.a.configuration.largeurMaxRatio??.98),disponible-retrait-2*r));
         const bodyW=Math.max(...[topW,couW,bordW,botW].map((w,i)=>w+sectionPad(this.sections[i]).x));

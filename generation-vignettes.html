@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Générateur de vignettes 3D</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 18px/1.5 system-ui, sans-serif; margin: 0 auto; padding: 24px; max-width: 1200px; color: #171717; background: #fff; }
+    h1 { font-size: 30px; margin-top: 0; }
+    main { display: grid; grid-template-columns: minmax(0, 512px) minmax(0, 1fr); gap: 24px; }
+    canvas { display: block; width: 100%; aspect-ratio: 1; background: #e7e7e7; border: 1px solid #444; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    button, select, input { font: inherit; max-width: 100%; }
+    select { width: 100%; padding: 8px; }
+    input[type=range] { width: 100%; }
+    button { padding: 10px 14px; margin: 6px 6px 0 0; cursor: pointer; }
+    button:disabled { cursor: default; }
+    :focus-visible { outline: 3px solid #1455a0; outline-offset: 3px; }
+    #etat { min-height: 3em; padding: 10px; background: #f0f0f0; overflow-wrap: anywhere; }
+    #resultats { padding: 0; list-style: none; }
+    #resultats li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid #ccc; overflow-wrap: anywhere; }
+    #resultats img { width: 96px; height: 96px; object-fit: contain; background: #e7e7e7; }
+    #resultats small { display: block; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <h1>Générateur de vignettes 3D</h1>
+  <p>Outil de développement indépendant. Les images sont générées depuis les véritables modèles OBJ, sans modifier l’application.</p>
+  <main>
+    <section aria-label="Aperçu du modèle">
+      <canvas id="apercu" width="512" height="512" aria-label="Aperçu 3D de l’objet sélectionné"></canvas>
+      <p>Le fond gris sert uniquement à l’aperçu. Le fichier exporté conserve la transparence.</p>
+    </section>
+    <section aria-label="Commandes de génération">
+      <button id="detecter">Actualiser les modèles</button>
+      <label for="modele">Objet détecté</label>
+      <select id="modele" disabled></select>
+      <button id="previsualiser" disabled>Afficher l’objet</button>
+      <label for="azimut">Rotation horizontale : <output id="valeurAzimut">−45°</output></label>
+      <input id="azimut" type="range" min="-180" max="180" value="-45" step="5" disabled>
+      <label for="elevation">Élévation : <output id="valeurElevation">30°</output></label>
+      <input id="elevation" type="range" min="-75" max="75" value="30" step="5" disabled>
+      <button id="reinitialiser" disabled>Réinitialiser la vue</button>
+      <div>
+        <button id="generer" disabled>Générer cette vignette</button>
+        <button id="genererToutes" disabled>Générer toutes les vignettes</button>
+      </div>
+      <p id="etat" role="status" aria-live="polite">Initialisation…</p>
+    </section>
+  </main>
+  <section aria-labelledby="titre-resultats">
+    <h2 id="titre-resultats">Images générées</h2>
+    <p>Télécharge chaque image puis place-la à l’emplacement indiqué, sous le nom <code>vignette.webp</code>.</p>
+    <ul id="resultats"></ul>
+  </section>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
+  <script type="module" src="./tools/generation-vignettes/generateurVignettes.js"></script>
+</body>
+</html>

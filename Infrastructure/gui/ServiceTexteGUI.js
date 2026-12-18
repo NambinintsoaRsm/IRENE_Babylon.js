@@ -375,7 +375,7 @@ export class ServiceTexteGUI {
     texteDansPerimetreAgrandissement(textBlock) {
         for (let c = textBlock.parent; c; c = c.parent) {
             if (c.name === "MainMenuRectBack") return false;
-            if (["AccesRect", "MainMenuRect", "BienvRect"].includes(c.name)) return true;
+            if (["AccesRect", "MainMenuRect", "BienvRect", "ImpoRect"].includes(c.name)) return true;
         }
         return false;
     }

@@ -326,6 +326,7 @@ export const constantesInterface = Object.freeze({
             nomsTextesIcones: Object.freeze([
                 "FermBtnIco",
                 "BienvFermBtnIco",
+                "ImpoFermBtnIco",
                 "AccesFermBtnIco",
                 "FermEspBtnTxt",
                 "AccFermBtnTxt"

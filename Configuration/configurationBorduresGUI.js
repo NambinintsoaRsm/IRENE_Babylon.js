@@ -9,8 +9,10 @@ export const configurationBorduresGUI = Object.freeze({
     bases: Object.freeze({
         MainMenuRect: 2,
         BienvRect: 2,
+        ImpoRect: 2,
         FlecheMenuRect: 2,
         BienvFermBtn: 2,
+        ImpoFermBtn: 2,
         FermEspBtn: 2,
         AccesFermBtn: 2,
         FlecheMenuBtn: 0,
@@ -24,6 +26,8 @@ export const configurationBorduresGUI = Object.freeze({
 
     sansBordure: Object.freeze([
         "AccessMainScroll",
+        // Le catalogue ne porte pas de cadre : seules les cartes sont délimitées.
+        "ImpoCatalogueScroll",
         "MainMenuRect",
         "MainMenuSeparationInterieure"
     ]),

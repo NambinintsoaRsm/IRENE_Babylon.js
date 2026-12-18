@@ -7,7 +7,7 @@ export function calculerZoneCentrale({ largeur, gauche, occupation }) {
 }
 
 export class ServiceZoneCentraleGUI {
-    constructor({ etatApplication, nomsMenus, nomsContenus = ["BienvRect"] }) {
+    constructor({ etatApplication, nomsMenus, nomsContenus = ["BienvRect", "ImpoRect"] }) {
         this.etat = etatApplication;
         this.texture = etatApplication.gui.advancedTexture;
         this.trouver = nom => this.texture.getControlByName(nom);

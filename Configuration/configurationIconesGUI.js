@@ -41,6 +41,7 @@ export const configurationIconesGUI = Object.freeze({
     croixQuitter: Object.freeze({ nom: "FermBtnIco", margeRatio: 0.12 }),
     croixAccessibilite: Object.freeze({ nom: "AccesFermBtnIco", margeRatio: 0.175, epaisseurContour: 0 }),
     croixAccueil: Object.freeze({ nom: "BienvFermBtnIco", margeRatio: 0.12 }),
+    croixImportation: Object.freeze({ nom: "ImpoFermBtnIco", margeRatio: 0.12 }),
     accueilAccessibilite: Object.freeze({ nom: "BienvAccessibiliteIcon", largeur: "85%", hauteur: "85%", zIndex: 20 }),
     accueil: Object.freeze({ resolutionCanvas: 128, zIndex: 20 }),
     accessibilite: Object.freeze({

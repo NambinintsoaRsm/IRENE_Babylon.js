@@ -46,7 +46,11 @@ export function diagnosticMSDF(host,reinitialiser=false){
     if(!host)return null;
     const a=animationPour(host),service=services.get(host),s={...a.stats};
     const moyenne=s.imagesAnimation?s.tempsAnimationTotalMs/s.imagesAnimation:null;
-    const resultat={...s,tempsImageMoyenMs:moyenne,fpsAnimationEstimes:moyenne>0?1000/moyenne:null,
+    const atlasOctets = [...(service?.atlas.values()??[])].reduce((n,a)=>n+a.width*a.height*4,0);
+    const resultat={...s,etatContexte:service?.etatContexte??(services.has(host)?'indisponible':'non initialise'),
+        etatsAtlas:{...service?.etats},atlasMioEstimes:atlasOctets/1048576,
+        tamponWebGLMioEstimes:service?.etatContexte==='actif'?service.rendu.canvas.width*service.rendu.canvas.height*4/1048576:0,
+        tempsImageMoyenMs:moyenne,fpsAnimationEstimes:moyenne>0?1000/moyenne:null,
         entreesCache:service?.cache.size??0,cacheMio:(service?.octets??0)/1048576,
         plansCache:service?.plans.size??0,gabaritsCache:service?.gabarits.size??0,
         planchesGlyphesCache:service?.planches.size??0,cacheGlyphesMio:(service?.octetsGlyphes??0)/1048576,
@@ -80,18 +84,31 @@ function policePour(t){
     const nom=String(t.fontFamily||'').trim().split(',')[0].replace(/^['"]|['"]$/g,'').trim().toLowerCase();
     return Object.keys(cfg.polices).find(p=>p.toLowerCase()===nom||(p==='Liberation'&&nom==='liberation sans'));
 }
-async function chargerImage(url){
+async function chargerImage(url, signal){
     const image=new Image();
-    await new Promise((ok,ko)=>{image.onload=ok;image.onerror=()=>ko(new Error('PNG MSDF introuvable : '+url));image.src=url;});
+    await new Promise((ok,ko)=>{
+        const terminer = erreur => {
+            image.onload = null; image.onerror = null;
+            signal.removeEventListener('abort',annuler);
+            if(erreur)ko(erreur);else ok();
+        };
+        const annuler = () => terminer(signal.reason);
+        if(signal.aborted){annuler();return;}
+        signal.addEventListener('abort',annuler,{once:true});
+        image.onload=()=>terminer();
+        image.onerror=()=>terminer(new Error('PNG MSDF introuvable : '+url));
+        image.src=url;
+    });
     return image;
 }
-async function chargerAtlas(rendu,reglage){
+async function chargerAtlas(rendu,reglage,signal){
     const url=new URL(reglage.atlas,cfg.dossierAtlas);
-    const rep=await fetch(url);if(!rep.ok)throw new Error(`${rep.status} : ${url}`);
+    const rep=await fetch(url,{signal});if(!rep.ok)throw new Error(`${rep.status} : ${url}`);
     const d=await rep.json();
     const w=Number(d.common?.scaleW),h=Number(d.common?.scaleH),base=Number(d.common?.base),taille=Math.abs(Number(d.info?.size)),range=Number(d.distanceField?.distanceRange);
     if(d.pages?.length!==1||d.distanceField?.fieldType!=='msdf'||!(w>0&&h>0&&taille>0&&range>0&&Number.isFinite(base))||!Array.isArray(d.chars))throw new Error('Atlas MSDF BMFont invalide : '+url);
-    const image=await chargerImage(new URL(d.pages[0],url));
+    const image=await chargerImage(new URL(d.pages[0],url),signal);
+    signal.throwIfAborted();
     if(image.width!==w||image.height!==h)throw new Error('Dimensions PNG / JSON incohérentes : '+url);
     return {width:w,height:h,base,taille,range,glyphes:new Map(d.chars.map(g=>[g.id,g])),texture:rendu.creerTexture(image)};
 }
@@ -178,7 +195,7 @@ function styleCompatible(t){
 export function mesurerDebordementMSDF(t,texte,ctx,options={}){
     if(!estTexteEligibleMSDF(t)||!styleCompatible(t)||!contenuCompatible(texte)||!ctx?.measureText)return null;
     const service=services.get(t.host),nom=policePour(t),atlas=service?.atlas.get(nom),reglage=cfg.polices[nom];
-    if(!atlas||!reglage||service.ferme||service.rendu.gl.isContextLost())return null;
+    if(!atlas||!reglage||service.ferme||service.etatContexte!=='actif'||service.rendu.gl.isContextLost())return null;
     const taille=options.taille??Number(t.fontSizeInPixels),tracking=Math.max(0,options.tracking??(Number(t.metadata?.trackingGrasRatio)||0));
     if(!(taille>0))return null;
     const plan=service.planifier(nom,atlas,texte,taille,tracking,ctx,reglage.baselineEm);
@@ -195,18 +212,71 @@ class ServiceRenduMSDFGUI {
         this.ctxCouleur=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
         if(!this.ctxCouleur){this.rendu.detruire();throw new Error('Canvas 2D indisponible');}
         this.ctxCouleur.canvas.width=this.ctxCouleur.canvas.height=1;
-        for(const [nom,reglage] of Object.entries(cfg.polices)){
-            this.etats[nom]='chargement';
-            chargerAtlas(this.rendu,reglage).then(a=>{
-                if(this.ferme)return;
-                this.atlas.set(nom,a);this.etats[nom]='pret';this.revision++;this.invalider();
-            }).catch(e=>{if(this.ferme)return;this.etats[nom]='erreur';this.signaler(nom,e);this.invalider();});
-        }
+        this.etatContexte = 'actif';
+        this.chargement = null;
+        this.invaliderPolices = () => {
+            if (this.ferme) return;
+            this.viderCaches();
+            this.invalider();
+        };
+        this.perteContexte = evenement => {
+            // Autoriser la restauration WebGL. Pendant la perte, toutes les lignes
+            // reviennent en Canvas, sans utiliser d'anciennes images mises en cache.
+            evenement.preventDefault();
+            if (this.ferme || this.etatContexte !== 'actif') return;
+            this.etatContexte = 'perdu';
+            this.chargement?.abort();
+            this.rendu.detruire(false);
+            this.atlas.clear();
+            for (const nom of Object.keys(cfg.polices)) this.etats[nom] = 'indisponible';
+            this.viderCaches();
+            this.signaler('contexte WebGL perdu', 'rendu Canvas temporaire');
+            this.invalider();
+        };
+        this.restaurerContexte = () => {
+            if (this.ferme || this.etatContexte !== 'perdu') return;
+            try {
+                // Les anciens objets WebGL sont invalides : recréer le programme,
+                // le tampon et les atlas sur le contexte restauré.
+                this.rendu = new RenduLigneMSDF(this.rendu.canvas);
+                this.etatContexte = 'actif';
+                this.rendusConfirmes.clear();
+                this.erreurDessinSignalee = false;
+                this.chargerAtlas();
+            } catch (e) {
+                this.etatContexte = 'erreur';
+                this.signaler('restauration WebGL', e);
+            }
+            this.invalider();
+        };
         host.onDisposeObservable?.addOnce?.(()=>this.detruire());
-        this.invaliderPolices=()=>{if(!this.ferme){this.cache.clear();this.plans.clear();this.gabarits.clear();this.planches.clear();this.octetsGlyphes=0;this.composition=null;this.octets=0;this.revision++;this.invalider();}};
         document.fonts?.addEventListener?.('loadingdone',this.invaliderPolices);
-        this.rendu.canvas.addEventListener('webglcontextlost',this.invaliderPolices);
-        if(perf.diagnostic)globalThis.diagnosticMSDF=(reinitialiser=false)=>diagnosticMSDF(host,reinitialiser);
+        this.rendu.canvas.addEventListener('webglcontextlost',this.perteContexte);
+        this.rendu.canvas.addEventListener('webglcontextrestored',this.restaurerContexte);
+        if(perf.diagnostic){
+            this.diagnostic = (reinitialiser=false)=>diagnosticMSDF(host,reinitialiser);
+            globalThis.diagnosticMSDF = this.diagnostic;
+        }
+        this.chargerAtlas();
+    }
+    chargerAtlas() {
+        this.chargement?.abort();
+        const chargement = this.chargement = new AbortController();
+        const rendu = this.rendu;
+        for (const [nom,reglage] of Object.entries(cfg.polices)) {
+            this.etats[nom] = 'chargement';
+            chargerAtlas(rendu,reglage,chargement.signal).then(a=>{
+                if(this.ferme||chargement.signal.aborted)return;
+                this.atlas.set(nom,a);this.etats[nom]='pret';this.revision++;this.invalider();
+            }).catch(e=>{
+                if(this.ferme||chargement.signal.aborted)return;
+                this.etats[nom]='erreur';this.signaler(nom,e);this.invalider();
+            });
+        }
+    }
+    viderCaches() {
+        this.cache.clear();this.plans.clear();this.gabarits.clear();this.planches.clear();
+        this.octetsGlyphes=0;this.composition=null;this.octets=0;this.revision++;
     }
     signaler(nom,e){if(cfg.mode==='msdf')console.warn('[MSDF] Repli Canvas : '+nom,e);}
     invalider(){this.host.markAsDirty?.();for(const t of this.host.getDescendants?.()??[])if(typeof t._drawText==='function'&&estTexteEligibleMSDF(t))t._markAsDirty?.();}
@@ -293,7 +363,7 @@ class ServiceRenduMSDFGUI {
         this.cache.set(cle,entree);this.octets+=octets;
     }
     dessiner(t,texte,largeurOriginale,y,ctx){
-        if(this.ferme||this.rendu.gl.isContextLost()||!ctx?.measureText||!Number.isFinite(y))return false;
+        if(this.ferme||this.etatContexte!=='actif'||this.rendu.gl.isContextLost()||!ctx?.measureText||!Number.isFinite(y))return false;
         const nom=policePour(t),atlas=this.atlas.get(nom),reglage=cfg.polices[nom];
         if(!atlas||!reglage)return false;
         const taille=Number(t.fontSizeInPixels),m=t._currentMeasure;
@@ -365,7 +435,21 @@ class ServiceRenduMSDFGUI {
         }
         return true;
     }
-    detruire(){if(this.ferme)return;this.ferme=true;document.fonts?.removeEventListener?.('loadingdone',this.invaliderPolices);this.cache.clear();this.plans.clear();this.gabarits.clear();this.planches.clear();this.composition=null;this.octetsGlyphes=0;this.atlas.clear();this.octets=0;this.revision++;this.rendu.detruire();}
+    detruire() {
+        if(this.ferme)return;
+        this.ferme=true;
+        this.chargement?.abort();
+        document.fonts?.removeEventListener?.('loadingdone',this.invaliderPolices);
+        this.rendu.canvas.removeEventListener?.('webglcontextlost',this.perteContexte);
+        this.rendu.canvas.removeEventListener?.('webglcontextrestored',this.restaurerContexte);
+        if(this.diagnostic && globalThis.diagnosticMSDF===this.diagnostic)delete globalThis.diagnosticMSDF;
+        this.viderCaches();this.atlas.clear();this.couleurs.clear();
+        this.rendu.detruire();
+        // Le contexte peut avoir été perdu avant la destruction. La référence au
+        // service fermé ne doit pas empêcher le ramassage de ses ressources.
+        animations.delete(this.host);
+        services.set(this.host,null);
+    }
 }
 
 /** Point de délégation unique appelé par le rendu TextBlock déjà personnalisé. */

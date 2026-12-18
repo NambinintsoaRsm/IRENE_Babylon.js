@@ -227,6 +227,7 @@ export class ServiceDetectionModeles3D {
             id: this.creerIdDepuisNom(dossier.nom),
             nom: dossier.nom,
             chemin: fichier.chemin,
+            cheminVignette: this.obtenirCheminVignette(fichier.chemin),
             type: "obj"
         });
     }
@@ -250,6 +251,7 @@ export class ServiceDetectionModeles3D {
                 id: entree.id ?? this.creerIdDepuisNom(nomDossier),
                 nom: nomDossier,
                 chemin: cheminNormalise,
+                cheminVignette: this.obtenirCheminVignette(cheminNormalise),
                 type: "obj"
             });
         }
@@ -265,8 +267,15 @@ export class ServiceDetectionModeles3D {
             id: entree.id ?? this.creerIdDepuisNom(nomDossier),
             nom: this.normaliserTexteUnicode(entree.nom ?? entree.name ?? nomDossier),
             chemin: cheminModele,
+            cheminVignette: this.obtenirCheminVignette(cheminModele),
             type: "obj"
         });
+    }
+
+    /** Convention de stockage : la vignette est voisine du fichier OBJ. */
+    obtenirCheminVignette(cheminModele) {
+        const chemin = String(cheminModele);
+        return `${chemin.slice(0, chemin.lastIndexOf("/") + 1)}vignette.webp`;
     }
 
     extraireLiensDepuisHtml(html, dossierBase) {

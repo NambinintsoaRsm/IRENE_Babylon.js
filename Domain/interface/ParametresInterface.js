@@ -16,6 +16,7 @@ import { estNiveauPoliceValide, NIVEAU_POLICE_MIN, NIVEAU_POLICE_MAX } from "./N
 export const ACCESSIBILITE_PAR_DEFAUT = Object.freeze({
     police: "Arial",
     pourcentageTexte: 100,
+    gras: false,
     espacementTexte: false,
     grandCurseur: false,
     theme: "blanc",
@@ -28,6 +29,7 @@ export const ACCESSIBILITE_PAR_DEFAUT = Object.freeze({
 export const TYPOGRAPHIE_PAR_DEFAUT = Object.freeze({
     police: ACCESSIBILITE_PAR_DEFAUT.police,
     pourcentageTexte: ACCESSIBILITE_PAR_DEFAUT.pourcentageTexte,
+    gras: ACCESSIBILITE_PAR_DEFAUT.gras,
     espacementTexte: ACCESSIBILITE_PAR_DEFAUT.espacementTexte,
     grandCurseur: ACCESSIBILITE_PAR_DEFAUT.grandCurseur
 });
@@ -40,17 +42,17 @@ export function accessibiliteModifiee(parametres) {
 
 export class ParametresInterface {
     constructor({
-        police = TYPOGRAPHIE_PAR_DEFAUT.police,
-        taillePolice = 1,
-        pourcentageTexte = TYPOGRAPHIE_PAR_DEFAUT.pourcentageTexte,
-        gras = false,
-        espacementTexte = TYPOGRAPHIE_PAR_DEFAUT.espacementTexte,
-        grandCurseur = ACCESSIBILITE_PAR_DEFAUT.grandCurseur,
-        theme = ACCESSIBILITE_PAR_DEFAUT.theme,
-        positionMenu = ACCESSIBILITE_PAR_DEFAUT.positionMenu,
-        tailleBorduresMenu = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresMenu,
-        tailleBorduresBoutons = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresBoutons
-    } = {}) {
+                    police = TYPOGRAPHIE_PAR_DEFAUT.police,
+                    taillePolice = 1,
+                    pourcentageTexte = TYPOGRAPHIE_PAR_DEFAUT.pourcentageTexte,
+                    gras = TYPOGRAPHIE_PAR_DEFAUT.gras,
+                    espacementTexte = TYPOGRAPHIE_PAR_DEFAUT.espacementTexte,
+                    grandCurseur = ACCESSIBILITE_PAR_DEFAUT.grandCurseur,
+                    theme = ACCESSIBILITE_PAR_DEFAUT.theme,
+                    positionMenu = ACCESSIBILITE_PAR_DEFAUT.positionMenu,
+                    tailleBorduresMenu = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresMenu,
+                    tailleBorduresBoutons = ACCESSIBILITE_PAR_DEFAUT.tailleBorduresBoutons
+                } = {}) {
         this.police = police;
         this.taillePolice = taillePolice;
         this.pourcentageTexte = pourcentageTexte;

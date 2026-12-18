@@ -16,6 +16,10 @@ export class ControleurAccueil {
         this.ouvrirAccessibilite = ouvrirAccessibilite;
         this.serviceTexteAvecIcone = null;
         this.panneauAccueil = null;
+        this.panneauImportation = null;
+        this.boutonFermerImportation = null;
+        this.iconeFermetureImportation = null;
+        this.etape = null;
         this.boutonFermer = null;
         this.boutonNePlusAfficher = null;
         this.estOuvert = false;
@@ -91,6 +95,16 @@ export class ControleurAccueil {
             console.warn("[Accueil] Bouton de fermeture non reconnu. Échap permet de fermer le panneau.");
         }
 
+        this.panneauImportation = this.obtenir("ImpoRect");
+        const controlesImportation = this.descendants(this.panneauImportation);
+        this.boutonFermerImportation = controlesImportation.find(c => c.name === "ImpoFermBtn" && this.estBouton(c)) ?? null;
+        this.iconeFermetureImportation = controlesImportation.find(c => c.name === "ImpoFermBtnIco") ?? null;
+        if (this.boutonFermerImportation) {
+            this.boutonFermerImportation.isEnabled = true;
+            this.boutonFermerImportation.isHitTestVisible = true;
+            this.boutonFermerImportation.isPointerBlocker = true;
+            this.brancherClic(this.boutonFermerImportation, () => this.fermerImportation());
+        }
         this.synchroniserIconeAccessibilite();
         const description = controles.find(c => /personnalisez/i.test(String(c.metadata?.texteOriginal ?? c.text ?? ""))
             && /couleurs/i.test(String(c.metadata?.texteOriginal ?? c.text ?? "")) && c.onLinesReadyObservable);
@@ -120,7 +134,7 @@ export class ControleurAccueil {
         };
         globalThis.window?.addEventListener?.("keydown", this.gestionnaireClavier, true);
         this.installe = true;
-        if (this.nePlusAfficher) this.fermer();
+        if (this.nePlusAfficher) this.terminerAccueil();
         else this.ouvrir();
         return true;
     }
@@ -164,34 +178,78 @@ export class ControleurAccueil {
         this.abonnements.push({ observable, jeton: observable.add(action) });
     }
 
+    afficherPanneau(panneau, visible) {
+        if (!panneau) return;
+        panneau.isVisible = visible;
+        panneau.isHitTestVisible = visible;
+        if (visible) {
+            panneau.isEnabled = true;
+            panneau.isPointerBlocker = true;
+        }
+    }
+
     ouvrir() {
         if (!this.panneauAccueil) return;
-        this.panneauAccueil.isVisible = true;
-        this.panneauAccueil.isEnabled = true;
-        this.panneauAccueil.isHitTestVisible = true;
-        this.panneauAccueil.isPointerBlocker = true;
+        this.afficherPanneau(this.panneauImportation, false);
+        this.afficherPanneau(this.panneauAccueil, true);
+        this.etape = "bienvenue";
         this.definirEtatAccueilOuvert(true);
         this.preparerCroixAccueil();
         this.synchroniserIconeAccessibilite();
         this.marquerGUI();
     }
 
-    fermer() {
-        if (this.panneauAccueil) {
-            this.panneauAccueil.isVisible = false;
-            this.panneauAccueil.isHitTestVisible = false;
+    // Le même verrou d'accueil est maintenu pendant la transition : aucune
+    // image 3D ni indicateur de chargement ne réapparaît entre les étapes.
+    ouvrirImportation() {
+        if (!this.panneauImportation || !this.boutonFermerImportation) {
+            this.terminerAccueil();
+            return;
         }
+        this.afficherPanneau(this.panneauAccueil, false);
+        this.afficherPanneau(this.panneauImportation, true);
+        this.etape = "importation";
+        this.definirEtatAccueilOuvert(true);
+        this.serviceStyleInterfaceGUI.ajusterIconeFermeture(this.boutonFermerImportation, this.iconeFermetureImportation);
+        this.marquerGUI();
+    }
+
+    fermer() {
+        if (this.etape === "bienvenue") this.ouvrirImportation();
+        else this.terminerAccueil();
+    }
+
+    fermerImportation() {
+        if (this.etape === "importation") this.terminerAccueil();
+    }
+
+    terminerAccueil() {
+        this.afficherPanneau(this.panneauAccueil, false);
+        this.afficherPanneau(this.panneauImportation, false);
+        this.etape = null;
         this.definirEtatAccueilOuvert(false);
         this.marquerGUI();
     }
 
-    // Une fermeture effectuée par un autre contrôleur reste synchronisée.
+    // Une fermeture effectuée par un autre contrôleur suit le même parcours.
     synchroniserDepuisPanneau() {
-        const ouvert = this.panneauAccueil?.isVisible === true;
+        const bienvenue = this.panneauAccueil?.isVisible === true;
+        const importation = this.panneauImportation?.isVisible === true;
+        if (bienvenue) {
+            if (importation) this.afficherPanneau(this.panneauImportation, false);
+            this.etape = "bienvenue";
+            this.synchroniserIconeAccessibilite();
+        } else if (this.etape === "bienvenue") {
+            this.ouvrirImportation();
+        } else if (importation) {
+            this.etape = "importation";
+        } else {
+            this.etape = null;
+        }
+        const ouvert = this.etape !== null;
         if (ouvert !== this.estOuvert || this.etatApplication?.interface?.accueilOuvert !== ouvert) {
             this.definirEtatAccueilOuvert(ouvert);
         }
-        if (ouvert) this.synchroniserIconeAccessibilite();
         return ouvert;
     }
 
@@ -228,11 +286,12 @@ export class ControleurAccueil {
 
     marquerGUI() {
         this.panneauAccueil?._markAsDirty?.();
+        this.panneauImportation?._markAsDirty?.();
         this.advancedTexture?.markAsDirty?.();
     }
 
     detruire() {
-        this.fermer();
+        this.terminerAccueil();
         this.serviceTexteAvecIcone?.detruire();
         for (const { observable, jeton } of this.abonnements) observable.remove?.(jeton);
         this.abonnements = [];

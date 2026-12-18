@@ -16,40 +16,70 @@ float a=clamp(screenPxRange*nettete/max(douceur,0.001)*(median(s.r,s.g,s.b)-seui
 gl_FragColor=vec4(couleur.rgb*a,a);}`;
 
 function compiler(gl,type,source){
-    const s=gl.createShader(type); gl.shaderSource(s,source); gl.compileShader(s);
+    const s=gl.createShader(type); if(!s)throw new Error('Création du shader MSDF impossible'); gl.shaderSource(s,source); gl.compileShader(s);
     if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){const m=gl.getShaderInfoLog(s);gl.deleteShader(s);throw new Error(m||'Compilation MSDF impossible');}
     return s;
 }
 
 export class RenduLigneMSDF {
-    constructor(){
-        this.canvas=document.createElement('canvas');
-        const gl=this.gl=this.canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});
-        if(!gl||!gl.getExtension('OES_standard_derivatives'))throw new Error('WebGL / dérivées indisponibles');
-        const v=compiler(gl,gl.VERTEX_SHADER,VERTEX), f=compiler(gl,gl.FRAGMENT_SHADER,FRAGMENT);
-        const p=this.programme=gl.createProgram(); gl.attachShader(p,v);gl.attachShader(p,f);gl.linkProgram(p);gl.deleteShader(v);gl.deleteShader(f);
-        if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)||'Shader MSDF indisponible');
-        this.buffer=gl.createBuffer(); this.textures=new Set();this.redimensionnements=0;
-        this.aPosition=gl.getAttribLocation(p,'position'); this.aUv=gl.getAttribLocation(p,'uv');
-        this.u=Object.fromEntries(['dimension','atlas','unitRange','seuil','douceur','nettete','couleur'].map(n=>[n,gl.getUniformLocation(p,n)]));
-        const viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS), max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
-        this.maxW=Math.min(viewport[0],max);this.maxH=Math.min(viewport[1],max);
+    constructor(canvas = document.createElement('canvas')) {
+        this.canvas = canvas;
+        this.gl = canvas.getContext('webgl', {alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});
+        this.textures = new Set();
+        this.redimensionnements = 0;
+        this.ferme = false;
+        this.programme = null;
+        this.buffer = null;
+        const gl = this.gl;
+        let vertex = null, fragment = null;
+        try {
+            if (!gl || !gl.getExtension('OES_standard_derivatives')) throw new Error('WebGL / dérivées indisponibles');
+            vertex = compiler(gl, gl.VERTEX_SHADER, VERTEX);
+            fragment = compiler(gl, gl.FRAGMENT_SHADER, FRAGMENT);
+            const p = this.programme = gl.createProgram();
+            if (!p) throw new Error('Création du programme MSDF impossible');
+            gl.attachShader(p, vertex); gl.attachShader(p, fragment); gl.linkProgram(p);
+            if (!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)||'Shader MSDF indisponible');
+            this.buffer = gl.createBuffer();
+            if (!this.buffer) throw new Error('Création du tampon MSDF impossible');
+            this.aPosition = gl.getAttribLocation(p,'position'); this.aUv = gl.getAttribLocation(p,'uv');
+            this.u = Object.fromEntries(['dimension','atlas','unitRange','seuil','douceur','nettete','couleur'].map(n=>[n,gl.getUniformLocation(p,n)]));
+            const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS), max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+            this.maxW = Math.min(viewport[0],max); this.maxH = Math.min(viewport[1],max);
+        } catch (e) {
+            // En cas d'échec partiel, aucune ressource créée ne doit survivre.
+            if (vertex) gl.deleteShader(vertex);
+            if (fragment) gl.deleteShader(fragment);
+            this.detruire();
+            throw e;
+        }
+        gl.deleteShader(vertex); gl.deleteShader(fragment);
     }
     creerTexture(image){
-        const gl=this.gl;if(gl.isContextLost())throw new Error('Contexte MSDF perdu');
+        const gl=this.gl;
+        if(this.ferme||gl.isContextLost())throw new Error('Contexte MSDF indisponible');
         if(image.width>this.maxW||image.height>this.maxH)throw new Error('Atlas trop grand');
-        const t=gl.createTexture();this.textures.add(t);gl.bindTexture(gl.TEXTURE_2D,t);
-        // Les trois canaux sont des distances, pas des couleurs sRGB.
-        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-        return t;
+        const t=gl.createTexture();
+        if(!t)throw new Error('Création de la texture MSDF impossible');
+        try {
+            gl.bindTexture(gl.TEXTURE_2D,t);
+            // Les trois canaux sont des distances, pas des couleurs sRGB.
+            gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+            if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR)throw new Error('Transfert de l’atlas MSDF impossible');
+            this.textures.add(t);
+            return t;
+        } catch(e) {
+            if(!gl.isContextLost())gl.deleteTexture(t);
+            throw e;
+        }
     }
     dessiner(atlas, glyphes, bornes, reglages, couleur){
         const gl=this.gl,{left,top,width,height}=bornes;
-        if(gl.isContextLost()||width>this.maxW||height>this.maxH||width*height>8*1024*1024)return null;
+        if(this.ferme||gl.isContextLost()||width>this.maxW||height>this.maxH||width*height>8*1024*1024)return null;
         // Les coordonnées de chaque glyphe sont calculées en pixels de texture GUI.
         const vertices=[];
         for(const g of glyphes){
@@ -87,5 +117,19 @@ export class RenduLigneMSDF {
         ctx.drawImage(this.canvas,0,h-height,width,height,0,0,width,height);
         return copie;
     }
-    detruire(){const gl=this.gl;for(const t of this.textures)gl.deleteTexture(t);this.textures.clear();gl.deleteBuffer(this.buffer);gl.deleteProgram(this.programme);gl.getExtension('WEBGL_lose_context')?.loseContext();}
+    detruire(perdreContexte = true) {
+        if (this.ferme) return;
+        this.ferme = true;
+        const gl = this.gl;
+        // WebGL invalide lui-même tous les objets lors d'une perte de contexte.
+        if (gl && !gl.isContextLost()) {
+            for (const t of this.textures) gl.deleteTexture(t);
+            if (this.buffer) gl.deleteBuffer(this.buffer);
+            if (this.programme) gl.deleteProgram(this.programme);
+            if (perdreContexte) gl.getExtension('WEBGL_lose_context')?.loseContext();
+        }
+        this.textures.clear();
+        this.buffer = null;
+        this.programme = null;
+    }
 }

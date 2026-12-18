@@ -12,12 +12,14 @@ export class Modele3D {
                     id,
                     nom,
                     chemin,
-                    type = "obj"
+                    type = "obj",
+                    cheminVignette = null
                 } = {}) {
         this.id = id;
         this.nom = nom;
         this.chemin = chemin;
         this.type = type;
+        this.cheminVignette = cheminVignette;
 
         this.valider();
     }
