@@ -70,6 +70,81 @@ export class ControleurModele3D {
         // le même modèle, on revient à la vue de saillance maximale, pas à la
         // dernière rotation manuelle.
         this.vuesSaillanceParModele = new Map();
+
+        // Diagnostic de développement : désactivé par défaut, sans modifier la caméra.
+        this.diagnosticVueActif = false;
+        this.tracesDiagnosticVue = [];
+    }
+
+    /** Active la collecte pour une comparaison A → B → A, sans relancer la saillance. */
+    activerDiagnosticVue(actif = true) {
+        this.diagnosticVueActif = Boolean(actif);
+        if (this.diagnosticVueActif) this.tracesDiagnosticVue = [];
+        return this.diagnosticVueActif;
+    }
+
+    /** Copie les valeurs numériques : les objets Babylon vivants ne doivent pas
+     * être conservés dans les traces, car ils peuvent changer après le journal. */
+    capturerDiagnosticVue(phase, camera, attendue = null, details = {}, inclureMeshes = false) {
+        const vecteur = v => v ? { x: v.x, y: v.y, z: v.z } : null;
+        const degres = n => Number.isFinite(n) ? n * 180 / Math.PI : null;
+        const orbitale = c => c ? {
+            alpha: c.alpha, beta: c.beta, rayon: c.radius ?? c.rayon ?? c.distance,
+            alphaDegres: degres(c.alpha), betaDegres: degres(c.beta),
+            cible: vecteur(c.target ?? c.cible)
+        } : null;
+        const scene = this.etatApplication.scenes?.scene3D;
+        const etat = this.etatApplication.modele3d;
+        const meshes = inclureMeshes ? (etat?.meshesImportes ?? []).filter(m => m && !m.isDisposed?.()) : [];
+        const transformation = m => ({
+            nom: m.name, position: vecteur(m.position), rotation: vecteur(m.rotation),
+            quaternion: m.rotationQuaternion ? { ...vecteur(m.rotationQuaternion), w: m.rotationQuaternion.w } : null,
+            echelle: vecteur(m.scaling)
+        });
+        const racines = new Set(meshes.map(m => {
+            while (m.parent) m = m.parent;
+            return m;
+        }));
+        return {
+            phase, idModele: etat?.modeleActuel?.id ?? etat?.modeleSelectionne?.id ?? null,
+            jeton: this.jetonChangementModele, tMs: globalThis.performance?.now?.() ?? Date.now(),
+            attendue: orbitale(attendue), camera: orbitale(camera),
+            positionCamera: vecteur(camera?.position),
+            inertie: camera ? {
+                alpha: camera.inertialAlphaOffset, beta: camera.inertialBetaOffset,
+                rayon: camera.inertialRadiusOffset, panX: camera.inertialPanningX, panY: camera.inertialPanningY
+            } : null,
+            viewport: camera?.viewport ? { x: camera.viewport.x, y: camera.viewport.y,
+                width: camera.viewport.width, height: camera.viewport.height } : null,
+            cameraActive: scene?.activeCamera?.name ?? null,
+            cameraObservee: camera?.name ?? null,
+            details,
+            ...(inclureMeshes ? { nombreMeshes: meshes.length, racines: [...racines].map(transformation),
+                meshes: meshes.slice(0, 20).map(transformation) } : {})
+        };
+    }
+
+    enregistrerDiagnosticVue(phase, camera, attendue = null, details = {}, inclureMeshes = false) {
+        if (!this.diagnosticVueActif) return;
+        try {
+            const trace = this.capturerDiagnosticVue(phase, camera, attendue, details, inclureMeshes);
+            // Taille bornée pour éviter une accumulation pendant des tests prolongés.
+            if (this.tracesDiagnosticVue.length >= 1500) this.tracesDiagnosticVue.shift();
+            this.tracesDiagnosticVue.push(trace);
+        } catch (erreur) {
+            console.warn("[Diagnostic vue] Mesure indisponible.", erreur);
+        }
+    }
+
+    lireDiagnosticVue() {
+        return this.tracesDiagnosticVue.slice();
+    }
+
+    etatDiagnosticVue() {
+        const camera = this.etatApplication.camera?.cameraBabylon;
+        const id = this.etatApplication.modele3d?.modeleActuel?.id;
+        return this.capturerDiagnosticVue("instantane", camera,
+            this.vuesSaillanceParModele.get(id), {}, true);
     }
 
     async afficherListeModeles(conteneurListe, { forcerDetection = false } = {}) {
@@ -231,6 +306,8 @@ export class ControleurModele3D {
             );
 
             this.appliquerVueInitialeModele(meshes);
+            this.enregistrerDiagnosticVue("apres-cadrage", this.etatApplication.camera?.cameraBabylon,
+                null, {}, true);
             this.appliquerTextureSauvegardeeSurModele(meshes);
 
             await this.cederAuNavigateur();
@@ -263,6 +340,17 @@ export class ControleurModele3D {
                 // devait rencontrer un problème inattendu.
                 this.restaurerModelePourCameraVisible();
                 this.masquerChargement();
+                if (this.diagnosticVueActif) {
+                    const camera = this.etatApplication.camera?.cameraBabylon;
+                    const attendue = this.vuesSaillanceParModele.get(idModele);
+                    this.enregistrerDiagnosticVue("modele-visible", camera, attendue, {}, true);
+                    // Observer le premier rendu visible, sans ajouter de rendu ni d'attente.
+                    this.etatApplication.scenes?.scene3D?.onAfterRenderObservable?.addOnce(() => {
+                        if (this.estChargementModeleCourant(jeton, idModele)) {
+                            this.enregistrerDiagnosticVue("premier-rendu-visible", camera, attendue, {}, true);
+                        }
+                    });
+                }
             }
         }
     }
@@ -558,13 +646,23 @@ export class ControleurModele3D {
                 texteResultat: null,
                 exporterCsv: false,
                 masquerParcoursAnalyse: true,
-                estAnalyseValide: estAnalyseToujoursValide
+                estAnalyseValide: estAnalyseToujoursValide,
+                diagnosticVue: this.diagnosticVueActif
+                    ? (phase, cameraMesuree, attendue, details) => {
+                        if (estAnalyseToujoursValide()) {
+                            this.enregistrerDiagnosticVue(phase, cameraMesuree, attendue, details);
+                        }
+                    }
+                    : null
             });
 
             if (!resultat || !estAnalyseToujoursValide()) {
                 return null;
             }
 
+            this.enregistrerDiagnosticVue("avant-memorisation", camera, {
+                alpha: resultat.alpha, beta: resultat.beta, rayon: resultat.distance, cible: resultat.cible
+            }, { score: resultat.scoreGlobal }, true);
             this.enregistrerVueSaillanceModele(idModele, resultat, camera);
             this.synchroniserEtatCameraDepuisCameraVisible(resultat);
             this.memoriserVueDepartCamera();
@@ -609,13 +707,16 @@ export class ControleurModele3D {
 
         if (!vue || !camera) return false;
 
+        this.enregistrerDiagnosticVue("memoire-avant-restauration", camera, vue, {}, true);
         camera.alpha = vue.alpha;
         camera.beta = vue.beta;
         camera.radius = vue.rayon;
+        this.enregistrerDiagnosticVue("memoire-avant-setTarget", camera, vue);
 
         if (vue.cible?.clone && typeof camera.setTarget === "function") {
             camera.setTarget(vue.cible.clone());
         }
+        this.enregistrerDiagnosticVue("memoire-apres-setTarget", camera, vue);
 
         if (Number.isFinite(vue.distanceMin)) {
             camera.lowerRadiusLimit = vue.distanceMin;
@@ -628,6 +729,7 @@ export class ControleurModele3D {
         this.synchroniserEtatCameraDepuisCameraVisible(vue);
         this.memoriserVueDepartCamera();
         this.etatApplication.scenes?.scene3D?.render?.();
+        this.enregistrerDiagnosticVue("memoire-apres-rendu", camera, vue, {}, true);
 
         console.info("[Saillance] Retour à la vue de saillance mémorisée du modèle.", {
             idModele,

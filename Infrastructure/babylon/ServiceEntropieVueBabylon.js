@@ -43,7 +43,8 @@ export class ServiceEntropieVueBabylon {
         nomFichierCsv = constantesEntropie.exportCsv.nomFichier,
         configuration = constantesEntropie,
         masquerParcoursAnalyse = false,
-        estAnalyseValide = null
+        estAnalyseValide = null,
+        diagnosticVue = null
     } = {}) {
         if (!scene || !camera) {
             throw new Error("Scène ou caméra introuvable pour choisir la vue par entropie.");
@@ -121,7 +122,11 @@ export class ServiceEntropieVueBabylon {
                 cameraAnalyse.alpha = vue.alpha;
                 cameraAnalyse.beta = vue.beta;
                 cameraAnalyse.radius = rayonRecherche;
+                if (diagnosticVue) diagnosticVue("analyse-avant-setTarget", cameraAnalyse,
+                    { ...vue, rayon: rayonRecherche, cible: infosModele.centre }, { index: index + 1 });
                 cameraAnalyse.setTarget(infosModele.centre);
+                if (diagnosticVue) diagnosticVue("analyse-apres-setTarget", cameraAnalyse,
+                    { ...vue, rayon: rayonRecherche, cible: infosModele.centre }, { index: index + 1 });
 
                 if (texteResultat) {
                     texteResultat.text = `Analyse ${index + 1}/${vues.length}...`;
@@ -129,6 +134,8 @@ export class ServiceEntropieVueBabylon {
                 }
 
                 await this.rendreEtAttendre(scene, contexteCameraAnalyse);
+                if (diagnosticVue) diagnosticVue("analyse-apres-rendu", cameraAnalyse,
+                    { ...vue, rayon: rayonRecherche, cible: infosModele.centre }, { index: index + 1 });
 
                 if (!analyseToujoursValide()) {
                     return null;
@@ -187,9 +194,15 @@ export class ServiceEntropieVueBabylon {
             cameraAffichage.alpha = meilleureVue.alpha;
             cameraAffichage.beta = meilleureVue.beta;
             cameraAffichage.radius = meilleureVue.distance;
+            if (diagnosticVue) diagnosticVue("gmm-avant-setTarget", cameraAffichage, meilleureVue,
+                { index: meilleureVue.index, score: meilleureVue.scoreGlobal });
             cameraAffichage.setTarget(meilleureVue.cible);
+            if (diagnosticVue) diagnosticVue("gmm-apres-setTarget", cameraAffichage, meilleureVue,
+                { index: meilleureVue.index, score: meilleureVue.scoreGlobal });
 
             await this.rendreEtAttendre(scene);
+            if (diagnosticVue) diagnosticVue("gmm-apres-rendu", cameraAffichage, meilleureVue,
+                { index: meilleureVue.index, score: meilleureVue.scoreGlobal });
 
             if (!analyseToujoursValide()) {
                 return null;

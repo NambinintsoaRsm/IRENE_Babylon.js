@@ -1352,6 +1352,19 @@ async function main() {
         };
 
         window.annaModeles = {
+            diagnosticVue: (actif = true) => controleurModele3D.activerDiagnosticVue(actif),
+            etatVue: () => controleurModele3D.etatDiagnosticVue(),
+            tracesVue: () => {
+                const traces = controleurModele3D.lireDiagnosticVue();
+                console.table(traces.filter(t => !t.phase.startsWith("analyse-")).map(t => ({
+                    modele: t.idModele, phase: t.phase,
+                    alphaAttendu: t.attendue?.alphaDegres, alphaReel: t.camera?.alphaDegres,
+                    betaAttendu: t.attendue?.betaDegres, betaReel: t.camera?.betaDegres,
+                    rayonAttendu: t.attendue?.rayon, rayonReel: t.camera?.rayon,
+                    largeurViewport: t.viewport?.width
+                })));
+                return traces;
+            },
             dossier: chemins.modeles.dossier,
             afficherVignettes: () => serviceCatalogue?.ouvrir(),
             masquerVignettes: () => serviceCatalogue?.fermer(),
